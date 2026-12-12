@@ -56,7 +56,7 @@ const OUTPUTS_MIN_WIDTH = 1000;
 
 /** The welcome shows on the very first launch only (tracked by
  *  WELCOMED_KEY). Set to true to see it on every launch while testing. */
-const WELCOME_EVERY_LAUNCH = true;
+const WELCOME_EVERY_LAUNCH = false;
 const WELCOMED_KEY = 'taciva-welcomed';
 
 @Component({
