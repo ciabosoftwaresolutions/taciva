@@ -1,0 +1,258 @@
+// All --ciab-* tokens are set directly in :root below — no theme import needed.
+// System fonts only: the app is offline-first, so no web-font fetches.
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ─────────────────────────────────────────────────────────────
+   TACIVA — private, on-device chat
+   Quiet twilight palette: soft lavender mist by day, deep ink
+   by night, with a single iris accent for the user's voice.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+
+  --iris:      #6D5DF5;
+  --iris-deep: #4B3CD1;
+  --iris-pale: #E7E3FF;
+  --dusk:      #B9A8FF;
+  --rose:      #E0567A;
+
+  --surface:    #F4F2FA;
+  --surf-card:  rgba(255, 255, 255, 0.88);
+  --surf-glass: rgba(255, 255, 255, 0.62);
+  --bubble-ai:  rgba(255, 255, 255, 0.92);
+  --bubble-me:  linear-gradient(135deg, #7B6CFA 0%, #5B4BE8 100%);
+
+  --sheet-bg:          rgba(248, 246, 255, 0.82);
+  --sheet-border:      rgba(255, 255, 255, 0.78);
+  --sheet-border-btm:  rgba(109, 93, 245, 0.18);
+  --sheet-handle-bg:   rgba(20, 16, 44, 0.18);
+
+  --text-p:   #17142B;
+  --text-s:   rgba(23, 20, 43, 0.64);
+  --text-m:   rgba(23, 20, 43, 0.42);
+  --text-inv: #FFFFFF;
+
+  --border-light:  rgba(23, 20, 43, 0.07);
+  --border-med:    rgba(23, 20, 43, 0.14);
+
+  --sh-xs: 0 1px 3px rgba(40, 30, 110, 0.06);
+  --sh-sm: 0 2px 10px rgba(40, 30, 110, 0.08), 0 1px 3px rgba(40, 30, 110, 0.05);
+  --sh-md: 0 8px 28px rgba(40, 30, 110, 0.12), 0 2px 8px rgba(40, 30, 110, 0.06);
+
+  --r-sm: 12px; --r-md: 18px; --r-lg: 24px; --r-pill: 9999px;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+  --font-d: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif;
+
+  --ease-swift:  cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  /* ── ciabo-ui tokens ─────────────────────────────────────── */
+  // Toasts float just above the composer (and above the keyboard when open).
+  --ciab-snackbar-bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom, 0px)) + 84px);
+  // …and top toasts (Taciva's default) sit just under the floating header.
+  --ciab-snackbar-top: calc(env(safe-area-inset-top, 0px) + 84px);
+  --ciab-font-display: var(--font-d);
+  --ciab-font-body:    var(--font);
+  --ciab-brand:        var(--iris);
+  --ciab-brand-deep:   var(--iris-deep);
+  --ciab-brand-pale:   var(--iris-pale);
+  --ciab-accent:       var(--iris);
+  --ciab-on-brand:     #FFFFFF;
+  --ciab-negative:     var(--rose);
+  --ciab-error:        var(--rose);
+  --ciab-surface:      var(--surface);
+  --ciab-surface-card: var(--surf-card);
+  --ciab-border-light: var(--border-light);
+  --ciab-border-med:   var(--border-med);
+  --ciab-text-p:       var(--text-p);
+  --ciab-text-s:       var(--text-s);
+  --ciab-text-m:       var(--text-m);
+  --ciab-sh-xs:        var(--sh-xs);
+  --ciab-sh-sm:        var(--sh-sm);
+  --ciab-sh-md:        var(--sh-md);
+  --ciab-card-bg:      var(--surf-card);
+  --ciab-card-border:  var(--border-light);
+  --ciab-card-shadow:  var(--sh-sm);
+  --ciab-sheet-bg:         var(--sheet-bg);
+  --ciab-sheet-border:     var(--sheet-border);
+  --ciab-sheet-border-btm: var(--sheet-border-btm);
+  --ciab-sheet-handle:     var(--sheet-handle-bg);
+  --ciab-nav-track-bg:     rgba(255, 255, 255, 0.52);
+  --ciab-nav-track-blur:   blur(24px) saturate(2) brightness(1.02);
+  --ciab-nav-pill-bg:         rgba(109, 93, 245, 0.12);
+  --ciab-nav-label-active:    var(--iris-deep);
+  --ciab-nav-label-inactive:  var(--text-s);
+  --ciab-nav-icon-active:     var(--iris-deep);
+  --ciab-nav-icon-inactive:   var(--text-m);
+}
+
+html, body {
+  height: 100%;
+  // An app, not a web page: no double-tap zoom (and no 300ms tap delay)…
+  touch-action: manipulation;
+  // …and no system text-selection / callout on long-press anywhere — the
+  // message long-press opens Taciva's own Copy | Share menu instead.
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overflow: hidden;
+  font-family: var(--font);
+  color: var(--text-p);
+  background:
+    radial-gradient(900px 520px at 85% -10%, rgba(109, 93, 245, 0.14), transparent 60%),
+    radial-gradient(800px 480px at -15% 105%, rgba(224, 86, 122, 0.08), transparent 60%),
+    var(--surface);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, textarea { font: inherit; color: inherit; }
+::selection { background: rgba(109, 93, 245, 0.22); }
+
+/* ─────────────────────────────────────────────────────────────
+   DARK — deep ink night, iris lifted for contrast.
+   ───────────────────────────────────────────────────────────── */
+@mixin taciva-dark {
+  color-scheme: dark;
+
+  --iris:      #8C7FFF;
+  --iris-deep: #6D5DF5;
+  --iris-pale: #2A2552;
+  --rose:      #F2708F;
+
+  --surface:    #0E0D14;
+  --surf-card:  rgba(28, 26, 40, 0.90);
+  --surf-glass: rgba(28, 26, 40, 0.62);
+  --bubble-ai:  rgba(30, 28, 44, 0.94);
+  --bubble-me:  linear-gradient(135deg, #7D6FFF 0%, #5747E6 100%);
+
+  --sheet-bg:         rgba(22, 20, 32, 0.86);
+  --sheet-border:     rgba(255, 255, 255, 0.10);
+  --sheet-border-btm: rgba(140, 127, 255, 0.20);
+  --sheet-handle-bg:  rgba(255, 255, 255, 0.22);
+
+  --text-p:  #EEEBFA;
+  --text-s:  rgba(238, 235, 250, 0.66);
+  --text-m:  rgba(238, 235, 250, 0.40);
+
+  --border-light: rgba(255, 255, 255, 0.07);
+  --border-med:   rgba(255, 255, 255, 0.14);
+
+  --sh-xs: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --sh-sm: 0 2px 10px rgba(0, 0, 0, 0.40), 0 1px 3px rgba(0, 0, 0, 0.30);
+  --sh-md: 0 8px 28px rgba(0, 0, 0, 0.50), 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  --ciab-nav-track-bg: rgba(28, 26, 40, 0.60);
+  --ciab-nav-pill-bg:         rgba(140, 127, 255, 0.18);
+  --ciab-nav-label-active:    #C9C1FF;
+  --ciab-nav-icon-active:     #C9C1FF;
+}
+
+:root[data-theme='dark'] { @include taciva-dark; }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] { @include taciva-dark; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ── Rendered Markdown in assistant replies ──────────────────────
+   Global on purpose: the markup is inserted with [innerHTML], which
+   Angular's per-component (emulated) styles don't apply to. */
+.bubble.md {
+  p, ul, ol { margin: 0; }
+  .md-table {
+    overflow-x: auto;
+    margin: 6px 0;
+    border: 1px solid var(--border-light);
+    border-radius: 10px;
+  }
+  table { border-collapse: collapse; font-size: 0.875rem; min-width: 100%; }
+  th, td { padding: 6px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border-light); }
+  tr:last-child td { border-bottom: 0; }
+  th { font-weight: 700; background: color-mix(in srgb, var(--iris) 8%, transparent); }
+  .md-gap { height: 0.6em; }
+  .md-h { font-weight: 700; margin-top: 2px; }
+  ul, ol { padding-left: 1.25em; margin: 2px 0; }
+  li { padding-left: 2px; }
+  li + li { margin-top: 3px; }
+  li::marker { color: var(--text-s); }
+  strong { font-weight: 650; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: var(--border-light);
+  }
+  s { opacity: 0.7; }
+  hr { border: 0; border-top: 1px solid var(--border-med); margin: 10px 0; }
+  blockquote {
+    margin: 6px 0;
+    padding: 2px 0 2px 12px;
+    border-left: 3px solid color-mix(in srgb, var(--iris) 55%, transparent);
+    color: var(--text-s);
+  }
+
+  // Fenced code: a dark panel in both themes, like most code views.
+  .md-code {
+    margin: 8px 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #14121F;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #E6E3F5;
+  }
+  .md-code__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px 6px 12px;
+    font-size: 0.75rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .md-code__lang { color: rgba(230, 227, 245, 0.6); font-weight: 600; letter-spacing: 0.02em; }
+  .md-code__copy {
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: #E6E3F5;
+    background: rgba(255, 255, 255, 0.08);
+    font-weight: 600;
+    cursor: pointer;
+    &.done { color: #fff; background: color-mix(in srgb, #22C55E 70%, transparent); }
+  }
+  pre {
+    margin: 0;
+    padding: 10px 12px 12px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  pre code {
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    white-space: pre;
+    color: inherit;
+  }
+  .tok-k { color: #C4A7FF; }
+  .tok-s { color: #9BE59B; }
+  .tok-n { color: #FFC27A; }
+  .tok-c { color: #8A85A3; font-style: italic; }
+}
+
+/* Typing (and reading legal text) still allows normal selection. */
+input, textarea, [contenteditable], .legal {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

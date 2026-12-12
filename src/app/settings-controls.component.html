@@ -1,0 +1,20 @@
+<p class="label">{{ i18n.t('assistantName') }}</p>
+<input class="name-input" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done"
+  [attr.maxlength]="maxName" [placeholder]="defaultName" [attr.aria-label]="i18n.t('assistantName')"
+  [value]="settings.assistantNameRaw()" (input)="settings.setAssistantName($any($event.target).value)"
+  (keydown.enter)="$any($event.target).blur()" />
+<p class="hint">{{ i18n.t('assistantNameHint') }}</p>
+
+<p class="label">{{ i18n.t('language') }}</p>
+<ciab-tabs [tabs]="languageTabs()" [activeIndex]="languageIndex()" [fullWidth]="true" [tintDark]="theme.isDark()"
+  [attr.aria-label]="i18n.t('language')" (tabChange)="i18n.setting.set($any($event.tab.id))"></ciab-tabs>
+<p class="hint">{{ i18n.t('langHint') }}</p>
+
+<p class="label">{{ i18n.t('responseStyle') }}</p>
+<ciab-tabs [tabs]="styleTabs()" [activeIndex]="styleIndex()" [fullWidth]="true" [tintDark]="theme.isDark()"
+  [attr.aria-label]="i18n.t('responseStyle')" (tabChange)="settings.responseStyle.set($any($event.tab.id))"></ciab-tabs>
+<p class="hint">{{ i18n.t(styleHint()) }}</p>
+
+<p class="label">{{ i18n.t('appearance') }}</p>
+<ciab-tabs [tabs]="themeTabs()" [activeIndex]="themeIndex()" [fullWidth]="true" [tintDark]="theme.isDark()"
+  [attr.aria-label]="i18n.t('appearance')" (tabChange)="theme.set($any($event.tab.id))"></ciab-tabs>

@@ -1,0 +1,385 @@
+<div class="top-fade" aria-hidden="true"></div>
+<ciab-app-header
+  [liquidGlass]="false"
+  [title]="store.active()?.title || i18n.t('appName')"
+  [isOpen]="drawerOpen()"
+  [tintDark]="theme.isDark()">
+  @if (!docked()) {
+  <app-glass-icon-button ciab-header-leading
+    [ariaLabel]="i18n.t(drawerOpen() ? 'closeChats' : 'openChats')"
+    [expanded]="drawerOpen()"
+    [tintDark]="theme.isDark()"
+    (pressed)="drawerOpen.set(!drawerOpen())">
+    <span class="burger" [class.open]="drawerOpen()" aria-hidden="true"><i></i><i></i><i></i></span>
+  </app-glass-icon-button>
+  }
+  <ciab-morph-menu ciab-header-trailing
+    class="more-menu"
+    [items]="menuItems()"
+    align="right"
+    direction="down"
+    [menuWidth]="232"
+    [duration]="380"
+    [triggerLabel]="i18n.t('moreOptions')"
+    [tintDark]="theme.isDark()"
+    [blurPx]="glassBlurPx"
+    (itemSelected)="onMenu($event)">
+  </ciab-morph-menu>
+</ciab-app-header>
+
+<!-- ── Chat history drawer ──────────────────────────────────── -->
+<ciab-sidenav
+  class="drawer"
+  [dockOnDesktop]="desktop() || largeScreen()"
+  [dockMinWidth]="dockMinWidth"
+  (dockedChange)="docked.set($event)"
+  [items]="drawerItems()"
+  [activeId]="store.activeId() ?? ''"
+  [isOpen]="drawerOpen()"
+  [tintDark]="theme.isDark()"
+  [blurPx]="glassBlurPx"
+  (itemClick)="openChat($event)"
+  (closeNav)="drawerOpen.set(false)">
+  <div ciab-sidenav-header class="drawer-head">
+    <ciab-button [label]="i18n.t('newChat')" variant="primary" size="md" (clicked)="newChat()"></ciab-button>
+    @if (store.history().length === 0) {
+      <p class="drawer-empty">{{ i18n.t('noChats') }}</p>
+    }
+  </div>
+  <div ciab-sidenav-footer class="drawer-foot">
+    @if (store.history().length > 0) {
+      <button type="button" class="link-danger" (click)="askDelete('all')">{{ i18n.t('deleteAll') }}</button>
+    }
+    <p class="privacy"><svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>{{ i18n.t('storedLocal') }}</p>
+    <p class="legal-links compact">
+      <button type="button" (click)="openLegal('privacy')">{{ legalTitle('privacy') }}</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" (click)="openLegal('terms')">{{ legalTitle('terms') }}</button>
+    </p>
+  </div>
+</ciab-sidenav>
+
+<main class="thread" #thread>
+  <!-- ── Model availability ─────────────────────────────────── -->
+  @if (!llm.available() && llm.status() !== null) {
+    <section class="notice">
+      @switch (llm.status()) {
+        @case ('downloadable') {
+          <h2>{{ i18n.t('dlTitle') }}</h2>
+          <p>{{ i18n.t('dlBody') }}</p>
+          <ciab-button [label]="i18n.t('dlButton')" variant="primary" size="md"
+            [loading]="llm.downloading()" (clicked)="llm.download()"></ciab-button>
+          @if (llm.downloadError()) { <p class="notice-err">{{ llm.downloadError() }}</p> }
+        }
+        @case ('notready') {
+          <h2>{{ i18n.t('readyTitle') }}</h2>
+          <p>{{ i18n.t('readyBody') }}</p>
+          <ciab-loading variant="dots" size="sm"></ciab-loading>
+        }
+        @default {
+          @if (llm.platformSupported) {
+            <h2>{{ i18n.t('unsupportedTitle') }}</h2>
+            <p>{{ i18n.t('unsupportedBody') }}</p>
+            <p>{{ i18n.t('unsupportedHint') }}</p>
+          } @else {
+            <h2>{{ i18n.t('iphoneOnlyTitle') }}</h2>
+            <p>{{ i18n.t('iphoneOnlyBody') }}</p>
+          }
+          <p class="notice-sub">{{ i18n.t('unsupportedSub') }}</p>
+        }
+      }
+    </section>
+  }
+
+  <!-- ── Empty state ────────────────────────────────────────── -->
+  @if (store.loaded() && messages().length === 0 && llm.available()) {
+    <section class="hello">
+      <!-- The Taciva mark (branding/mark.mjs), eyes glancing around now and then -->
+    <svg class="mascot" viewBox="0 0 600 470" aria-hidden="true">
+      <defs>
+        <linearGradient id="tv-body" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#27D3FA"/><stop offset="0.55" stop-color="#3B82F6"/><stop offset="1" stop-color="#7C3AED"/>
+        </linearGradient>
+        <linearGradient id="tv-ear" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="600" y2="0">
+          <stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#6D4CF0"/>
+        </linearGradient>
+        <radialGradient id="tv-visor" cx="0.5" cy="0.45" r="0.6">
+          <stop offset="0" stop-color="#141B33"/><stop offset="1" stop-color="#0A0F1E"/>
+        </radialGradient>
+      </defs>
+      <path d="M 64 132 C 30 136 8 162 8 196 C 8 232 30 260 64 264 Z" fill="url(#tv-ear)"/>
+      <path d="M 536 132 C 570 136 592 162 592 196 C 592 232 570 260 536 264 Z" fill="url(#tv-ear)"/>
+      <path d="M 70 170 C 70 55 160 0 300 0 C 440 0 530 55 530 170 L 530 220 C 530 335 440 390 300 390 L 262 390 L 170 462 C 160 468 150 462 152 451 L 162 384 C 102 360 70 300 70 220 Z" fill="url(#tv-body)"/>
+      <path d="M 112 178 C 112 108 170 76 300 76 C 430 76 488 108 488 178 L 488 214 C 488 290 430 318 300 318 C 170 318 112 290 112 214 Z" fill="url(#tv-visor)"/>
+      <g class="mascot__look">
+        <g class="mascot__blink" fill="none" stroke="#34E0FF" stroke-width="28" stroke-linecap="round">
+          <path d="M 166 224 A 39 39 0 0 1 244 224"/>
+          <path d="M 356 224 A 39 39 0 0 1 434 224"/>
+        </g>
+      </g>
+    </svg>
+      <h1>{{ i18n.t('helloTitle') }}</h1>
+      <p>{{ i18n.t('helloBody') }}</p>
+      <div class="suggestions">
+        @for (s of i18n.strings().suggestions; track s) {
+          <button type="button" class="suggestion" (click)="send(s)">{{ s }}</button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ── Conversation ───────────────────────────────────────── -->
+  @for (m of messages(); track m.id) {
+    <div class="row" [class.me]="m.role === 'user'">
+      @if (m.image) {
+        <button type="button" class="image-bubble" (click)="shareImage(m.image)"
+          [attr.aria-label]="i18n.t('shareImage') + ': ' + m.text">
+          @if (images.src(m.image); as src) {
+            <img [src]="src" [alt]="i18n.t('imageAlt') + ': ' + m.text" />
+          }
+        </button>
+      } @else {
+        @if (m.role === 'assistant' && !m.failed) {
+          <div class="bubble md" [class.writing]="writing()?.id === m.id" [class.pressed]="actionMsg()?.id === m.id"
+            (click)="onReplyClick(m, $event)" [innerHTML]="md(shownText(m))"
+            (pointerdown)="pressStartOn(m, $event)" (pointermove)="pressMove($event)"
+            (pointerup)="pressEnd()" (pointercancel)="pressEnd()" (pointerleave)="pressEnd()"
+            (contextmenu)="$event.preventDefault()"></div>
+        } @else {
+          <div class="bubble" [class.failed]="m.failed" [class.image-ask]="m.imagePrompt && !m.failed" [class.pressed]="actionMsg()?.id === m.id"
+            (pointerdown)="pressStartOn(m, $event)" (pointermove)="pressMove($event)"
+            (pointerup)="pressEnd()" (pointercancel)="pressEnd()" (pointerleave)="pressEnd()"
+            (contextmenu)="$event.preventDefault()"
+            >@if (m.imagePrompt && !m.failed) {<span class="ask-icon" aria-hidden="true">🎨 </span>}{{ shownText(m) }}</div>
+        }
+      }
+    </div>
+    @if (m.id === lastReplyId() && writing()?.id !== m.id) {
+      <div class="row">
+        <button type="button" class="speak" [class.on]="speech.speakingId() === m.id" (click)="speech.toggleSpeak(m)"
+          [attr.aria-label]="i18n.t(speech.speakingId() === m.id ? 'stopListen' : 'listen')">
+          @if (speech.speakingId() === m.id) {
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+          } @else {
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+            </svg>
+          }
+        </button>
+      </div>
+    }
+    @if (m.failed) {
+      <div class="row">
+        <button type="button" class="retry" [disabled]="thinking()" (click)="retry(m.id)">{{ i18n.t('tryAgain') }}</button>
+      </div>
+    }
+  }
+
+  @if (typingHere()) {
+    <div class="row">
+      <div class="bubble typing"><ciab-loading variant="dots" size="xs"></ciab-loading></div>
+    </div>
+  }
+</main>
+
+<!-- ── Outputs (Mac, wide windows): this chat's images ───────── -->
+@if (showOutputs()) {
+  <aside class="outputs" [attr.aria-label]="i18n.t('outputsTitle')">
+    <h2>{{ i18n.t('outputsTitle') }}</h2>
+    @for (m of outputs(); track m.id) {
+      <button type="button" class="output" (click)="shareImage(m.image!)"
+        [attr.aria-label]="i18n.t('shareImage') + ': ' + m.text">
+        @if (images.src(m.image!); as src) {
+          <img [src]="src" [alt]="i18n.t('imageAlt') + ': ' + m.text" />
+        }
+        <span>{{ m.text }}</span>
+      </button>
+    } @empty {
+      <p class="outputs-empty">{{ i18n.t('outputsEmpty') }}</p>
+    }
+  </aside>
+}
+
+<!-- ── Composer ─────────────────────────────────────────────── -->
+<form class="composer" [class.with-note]="showAiNote()" (submit)="$event.preventDefault(); send()">
+  @if (llm.canCreateImages() && llm.available()) {
+    <button type="button" class="mode" [disabled]="thinking() || creatingImage()" (click)="openImageSheet()"
+      [attr.aria-label]="i18n.t('imageMode')">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L7 20"/>
+      </svg>
+    </button>
+  }
+  <textarea
+    #input
+    rows="1"
+    [maxlength]="maxInput"
+    [placeholder]="!llm.available() ? i18n.t('placeholderOff') : i18n.t('placeholder') + ' ' + settings.assistantName()"
+    [disabled]="!llm.available()"
+    [ngModel]="draft()"
+    (ngModelChange)="draft.set($event); resizeInput(); cancelAutoSend()"
+    name="draft"
+    (keydown)="onKeydown($event)"
+    enterkeyhint="send"
+    [attr.aria-label]="i18n.t('message')"></textarea>
+  @if (showMic()) {
+    <button type="button" class="send mic" [class.live]="speech.listening()" (click)="toggleDictation()"
+      [attr.aria-label]="i18n.t(speech.listening() ? 'stopDictate' : 'dictate')">
+      @if (speech.listening()) {
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></svg>
+      } @else {
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>
+        </svg>
+      }
+    </button>
+  } @else {
+    <button type="submit" class="send" [class.auto]="autoSending()" [disabled]="!canSend()" [attr.aria-label]="i18n.t('send')">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  }
+</form>
+@if (showAiNote()) {
+  <p class="ai-note">{{ i18n.t('aiNote') }}</p>
+}
+
+<!-- ── Settings ─────────────────────────────────────────────── -->
+<ng-template #settingsBody>
+  <div class="sheet-body">
+    <app-settings-controls />
+    <app-voice-picker />
+
+    <p class="privacy"><svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="11" width="15" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>{{ i18n.t('privacy') }}</p>
+    <p class="legal-links ">
+      <button type="button" (click)="openLegal('privacy')">{{ legalTitle('privacy') }}</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" (click)="openLegal('terms')">{{ legalTitle('terms') }}</button>
+    </p>
+  </div>
+</ng-template>
+
+<!-- ── Privacy Policy / Terms of Use ───────────────────────── -->
+<ng-template #legalBody>
+  @if (legalDoc(); as doc) {
+    <article class="legal">
+      <p class="legal-updated">{{ doc.updatedLabel }}: {{ legalUpdated() }}</p>
+      <p class="legal-intro">{{ doc.intro }}</p>
+      @for (sec of doc.sections; track sec.heading) {
+        <h3>{{ sec.heading }}</h3>
+        @for (para of sec.paragraphs; track $index) {
+          <p>{{ para }}</p>
+        }
+      }
+    </article>
+  }
+</ng-template>
+
+<!-- Mac: centred panels with a close button (a bottom sheet can't be
+     swiped down with a mouse). Phones: swipeable bottom sheets. -->
+@if (desktop()) {
+  <app-panel [open]="settingsOpen()" [title]="i18n.t('settings')" [closeLabel]="i18n.t('close')" (closed)="settingsOpen.set(false)">
+    <ng-container *ngTemplateOutlet="settingsBody" />
+  </app-panel>
+  <app-panel [open]="legalOpen() !== null" [title]="legalDoc()?.title ?? ''" [closeLabel]="i18n.t('close')" (closed)="legalOpen.set(null)">
+    <ng-container *ngTemplateOutlet="legalBody" />
+  </app-panel>
+} @else {
+  <ciab-bottom-sheet
+    [open]="settingsOpen()"
+    [title]="i18n.t('settings')"
+    [showHandle]="true"
+    [tintDark]="theme.isDark()"
+    (closed)="settingsOpen.set(false)">
+    <ng-container *ngTemplateOutlet="settingsBody" />
+  </ciab-bottom-sheet>
+
+  <ciab-bottom-sheet
+    [open]="legalOpen() !== null"
+    [title]="legalDoc()?.title ?? ''"
+    [showHandle]="true"
+    maxHeight="88vh"
+    [tintDark]="theme.isDark()"
+    (closed)="legalOpen.set(null)">
+    <ng-container *ngTemplateOutlet="legalBody" />
+  </ciab-bottom-sheet>
+}
+
+<!-- ── Message actions (long-press): native-style edit menu ──── -->
+@if (actionMsg(); as m) {
+  <div class="edit-menu-scrim" (pointerdown)="actionMsg.set(null)" (wheel)="actionMsg.set(null)"
+    (touchmove)="actionMsg.set(null)"></div>
+  <div class="edit-menu" role="menu" [class.below]="actionPos().below"
+    [style.left.px]="actionPos().x" [style.top.px]="actionPos().y">
+    <button type="button" role="menuitem" (click)="copyMessage()">{{ i18n.t('copy') }}</button>
+    <span class="edit-menu__sep" aria-hidden="true"></span>
+    <button type="button" role="menuitem" (click)="shareMessage()">{{ i18n.t('shareMessage') }}</button>
+    @if (m.role === 'assistant') {
+      <span class="edit-menu__sep" aria-hidden="true"></span>
+      <button type="button" role="menuitem" (click)="listenMessage()">{{ i18n.t(speech.speakingId() === m.id ? 'stopShort' : 'listenShort') }}</button>
+      <span class="edit-menu__sep" aria-hidden="true"></span>
+      <button type="button" role="menuitem" (click)="saveMessage('pdf')">{{ i18n.t('savePdf') }}</button>
+      <span class="edit-menu__sep" aria-hidden="true"></span>
+      <button type="button" role="menuitem" (click)="saveMessage('csv')">{{ i18n.t('saveCsv') }}</button>
+    }
+  </div>
+}
+
+<!-- ── Welcome ──────────────────────────────────────────────── -->
+<ciab-dialog
+  [open]="welcomeOpen()"
+  [title]="i18n.t(welcomeStep() === 0 ? 'welcomeTitle' : 'setupTitle')"
+  [body]="i18n.t(welcomeStep() === 0 ? 'welcomeLead' : 'setupLead')"
+  confirmLabel=""
+  [dismissible]="false"
+  [tintDark]="theme.isDark()"
+  (closed)="finishWelcome()">
+  @if (welcomeStep() === 0) {
+    <ul class="welcome-points">
+      <li><span class="wp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 10.5h5v3h-5z" fill="currentColor" stroke="none"/><path d="M9 2.5v2.5M15 2.5v2.5M9 19v2.5M15 19v2.5M2.5 9h2.5M2.5 15h2.5M19 9h2.5M19 15h2.5"/></svg></span><div><b>{{ i18n.t('welcomeLlmTitle') }}</b><p>{{ i18n.t('welcomeLlmBody') }}</p></div></li>
+      <li><span class="wp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span><div><b>{{ i18n.t('welcomeOfflineTitle') }}</b><p>{{ i18n.t('welcomeOfflineBody') }}</p></div></li>
+      <li><span class="wp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg></span><div><b>{{ i18n.t('welcomePrivateTitle') }}</b><p>{{ i18n.t('welcomePrivateBody') }}</p></div></li>
+    </ul>
+  } @else {
+    <app-settings-controls />
+  }
+  <div ciab-dialog-actions class="welcome-actions">
+    @if (welcomeStep() === 0) {
+      <ciab-button [label]="i18n.t('welcomeContinue')" variant="primary" size="lg" (clicked)="welcomeStep.set(1)"></ciab-button>
+    } @else {
+      <ciab-button [label]="i18n.t('back')" variant="ghost" size="lg" (clicked)="welcomeStep.set(0)"></ciab-button>
+      <ciab-button [label]="i18n.t('setupStart')" variant="primary" size="lg" (clicked)="finishWelcome()"></ciab-button>
+    }
+  </div>
+</ciab-dialog>
+
+<!-- ── No on-device AI ──────────────────────────────────────── -->
+<ciab-dialog
+  [open]="aiDialogOpen()"
+  [title]="i18n.t(!llm.platformSupported ? 'iphoneOnlyTitle' : llm.status() === 'notready' ? 'readyTitle' : 'unsupportedTitle')"
+  [body]="i18n.t(!llm.platformSupported ? 'iphoneOnlyBody' : llm.status() === 'notready' ? 'readyDialogBody' : 'unsupportedBody')"
+  confirmLabel=""
+  [tintDark]="theme.isDark()"
+  (closed)="aiDialogOpen.set(false)">
+  @if (llm.platformSupported) {
+    <p class="ai-dialog-hint">{{ i18n.t(llm.status() === 'notready' ? 'readyHint' : 'unsupportedHint') }}</p>
+  }
+  <p class="ai-dialog-hint">{{ i18n.t('unsupportedSub') }}</p>
+  <div ciab-dialog-actions class="welcome-actions">
+    <ciab-button [label]="i18n.t('gotIt')" variant="primary" size="lg" (clicked)="aiDialogOpen.set(false)"></ciab-button>
+  </div>
+</ciab-dialog>
+
+<ciab-dialog
+  [open]="confirmDelete() !== null"
+  [title]="i18n.t(confirmDelete() === 'all' ? 'deleteAllQ' : 'deleteChatQ')"
+  [body]="i18n.t('cantUndo')"
+  [confirmLabel]="i18n.t('delete')"
+  [cancelLabel]="i18n.t('cancel')"
+  [destructive]="true"
+  [tintDark]="theme.isDark()"
+  (confirm)="doDelete()"
+  (cancel)="confirmDelete.set(null)"
+  (closed)="confirmDelete.set(null)">
+</ciab-dialog>

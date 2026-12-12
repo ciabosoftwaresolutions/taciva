@@ -1,0 +1,32 @@
+:host { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-m);
+  margin: 6px 0 -4px;
+}
+
+.hint {
+  font-size: 0.8125rem;
+  color: var(--text-s);
+  margin-top: -4px;
+}
+
+.name-input {
+  width: 100%;
+  border: 1px solid var(--border-med);
+  background: var(--surf-card);
+  color: var(--text-p);
+  border-radius: 14px;
+  padding: 11px 14px;
+  font: inherit;
+  font-size: 1rem; // ≥16px stops iOS zooming on focus
+  outline: none;
+  transition: border-color 160ms;
+
+  &:focus { border-color: var(--iris); }
+  &::placeholder { color: var(--text-m); }
+}

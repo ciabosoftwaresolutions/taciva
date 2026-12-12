@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.angular/
+out-tsc/
+*.log
+.DS_Store
+# Xcode derived data (-derivedDataPath build/dd)
+build/
+# Holds a GitHub Packages token — never commit
+.npmrc
+
+# ── Built code never goes in git ─────────────────────────────
+# The app bundle contains the private @ciabosoftwaresolutions/ui-library.
+# This repo is public for transparency: source only, no build output.
+# (Repeats ios/ and android/ .gitignore on purpose, so it holds even if
+# those are regenerated.)
+www/
+*.js
+*.mjs
+*.cjs
+*.css
+*.map
+/ios/App/App/public/
+/android/app/src/main/assets/public/
+capacitor.config.json
+capacitor.plugins.json
+config.xml

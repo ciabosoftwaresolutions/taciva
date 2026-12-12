@@ -1,0 +1,745 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  box-sizing: border-box;
+  // Mac: make room for the docked chat sidebar (published by ciab-sidenav)
+  // and, in wide windows, the outputs panel — the thread and composer
+  // centre in what's left.
+  --outputs-space: 0px;
+  // Plus the side insets: the iPhone Duo's status column sits on the right.
+  padding-left: calc(var(--ciab-sidenav-docked-width, 0px) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--outputs-space) + env(safe-area-inset-right, 0px));
+
+  &.with-outputs { --outputs-space: calc(var(--outputs-w) + 20px); }
+
+  // Mac with the sidebar docked: the floating header runs from the sidebar
+  // to the window's right edge, so ⋮ sits in the far corner — while the
+  // title stays centred over the conversation, not the whole span.
+  // (The right inset — the iPhone Duo's status column — is left out of that
+  // span, so ⋮ doesn't sit under the clock.)
+  &.docked ::ng-deep .ciab-header.ciab-header {
+    --_taciva-header-room: calc(100vw - var(--ciab-sidenav-docked-width, 0px) - env(safe-area-inset-right, 0px));
+    left: calc(var(--ciab-sidenav-docked-width, 0px) + var(--_taciva-header-room) / 2);
+    width: calc(var(--_taciva-header-room) - 20px);
+    max-width: none;
+  }
+
+  &.docked ::ng-deep .ciab-header__title {
+    position: absolute;
+    inset: 0 max(0px, calc(var(--outputs-space) - 10px)) 0 0;
+  }
+}
+
+// ── Outputs panel (Mac) ──────────────────────────────────────
+:host { --outputs-w: 260px; }
+
+.outputs {
+  position: fixed;
+  right: 10px;
+  top: calc(env(safe-area-inset-top, 0px) + 84px);
+  bottom: 12px;
+  width: var(--outputs-w);
+  box-sizing: border-box;
+  overflow-y: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 22px;
+  background: var(--ciab-nav-track-bg);
+  backdrop-filter: var(--ciab-nav-track-blur);
+  -webkit-backdrop-filter: var(--ciab-nav-track-blur);
+  border: 1px solid var(--border-med);
+  box-shadow: var(--sh-md);
+  z-index: 5;
+
+  h2 {
+    margin: 0 4px 2px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-m);
+  }
+}
+
+.output {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-p);
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 1px solid var(--border-light);
+    box-shadow: var(--sh-xs);
+    transition: transform 160ms var(--ease-swift);
+  }
+
+  &:hover img { transform: scale(1.02); }
+
+  span {
+    padding: 0 4px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--text-s);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+.outputs-empty {
+  margin: 0 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--text-m);
+}
+
+// ── Thread ───────────────────────────────────────────────────
+.thread {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  // clear the floating ciab-app-header (64px + 10px margin)
+  padding: calc(env(safe-area-inset-top, 0px) + 90px) 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.row {
+  display: flex;
+  justify-content: flex-start;
+  animation: rise 260ms var(--ease-smooth) both;
+
+  &.me { justify-content: flex-end; }
+}
+
+.bubble {
+  max-width: min(82%, 560px);
+  padding: 10px 14px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--bubble-ai);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--sh-xs);
+  font-size: 1rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  // Long-press opens Copy / Share instead of the native text selection.
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  .me & {
+    background: var(--bubble-me);
+    color: var(--text-inv);
+    border-color: transparent;
+    border-radius: 20px 20px 6px 20px;
+  }
+
+  &.failed {
+    color: var(--rose);
+    background: transparent;
+    border: 1px dashed color-mix(in srgb, var(--rose) 45%, transparent);
+    box-shadow: none;
+  }
+
+  &.typing { padding: 12px 18px; }
+
+  // Rendered Markdown lives in styles.scss: it's inserted via [innerHTML],
+  // which Angular's emulated component styles never reach.
+  &.md { white-space: normal; }
+  // Replies with code get the full width, so less of it needs scrolling.
+  &.md:has(.md-code) { width: 100%; max-width: 100%; }
+
+  // Blinking caret while a reply is being typed out.
+  &.writing::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: 1.05em;
+    margin-left: 2px;
+    vertical-align: -0.15em;
+    border-radius: 1px;
+    background: var(--iris);
+    animation: caret 0.9s steps(1) infinite;
+  }
+}
+
+.retry {
+  border: 0;
+  background: none;
+  color: var(--iris);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 2px 6px 6px;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.4; }
+}
+
+// ── Long-press edit menu (native-style) ───────────────────────
+.edit-menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+}
+
+.edit-menu {
+  position: fixed;
+  z-index: 951;
+  display: flex;
+  align-items: stretch;
+  transform: translate(-50%, -100%);
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--surf-card) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  border: 1px solid var(--border-light);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.10);
+  animation: edit-menu-in 160ms var(--ease-swift) both;
+  transform-origin: 50% 100%;
+
+  &.below { transform: translate(-50%, 0); transform-origin: 50% 0; }
+
+  button {
+    border: 0;
+    background: none;
+    padding: 10px 16px;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--text-p);
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:active { background: var(--border-light); }
+  }
+}
+
+.edit-menu__sep {
+  width: 1px;
+  background: var(--border-med);
+}
+
+@keyframes edit-menu-in {
+  from { opacity: 0; scale: 0.9; }
+  to   { opacity: 1; scale: 1; }
+}
+
+// The bubble lifts slightly while its menu is open, like iOS.
+.bubble.pressed {
+  transform: scale(1.02);
+  box-shadow: var(--sh-md);
+  transition: transform 160ms var(--ease-swift), box-shadow 160ms;
+}
+
+// ── Legal ────────────────────────────────────────────────────
+.legal-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--text-m);
+
+  button {
+    border: 0;
+    background: none;
+    padding: 4px 2px;
+    font-size: inherit;
+    color: var(--text-s);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  &.compact { font-size: 0.75rem; }
+}
+
+.legal {
+  padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  color: var(--text-s);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  user-select: text;
+  -webkit-user-select: text;
+
+  h3 {
+    font-family: var(--font-d);
+    font-size: 1rem;
+    color: var(--text-p);
+    margin: 20px 0 6px;
+  }
+
+  p + p { margin-top: 8px; }
+}
+
+.legal-updated { font-size: 0.8rem; color: var(--text-m); margin-bottom: 10px; }
+.legal-intro { color: var(--text-p); }
+
+// ── Images ───────────────────────────────────────────────────
+.image-bubble {
+  width: min(78%, 360px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--border-light);
+  border-radius: 22px 22px 22px 6px;
+  overflow: hidden;
+  background: var(--bubble-ai);
+  box-shadow: var(--sh-sm);
+  cursor: pointer;
+
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+}
+
+.ask-icon { margin-right: 2px; }
+
+
+// ── Empty state ──────────────────────────────────────────────
+.hello {
+  margin: auto 0;
+  text-align: center;
+  padding: 24px 8px;
+
+  h1 {
+    font-family: var(--font-d);
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+
+  > p { color: var(--text-s); margin-bottom: 24px; }
+}
+
+// Taciva mark on the empty chat: floats gently, and every so often the
+// eyes glance right, then left, and blink.
+.mascot {
+  display: block;
+  width: 92px;
+  height: auto;
+  margin: 0 auto 20px;
+  overflow: visible;
+  filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--iris) 38%, transparent));
+  animation: breathe 4.5s ease-in-out infinite;
+}
+
+.mascot__look {
+  animation: mascot-look 9s ease-in-out infinite;
+}
+
+.mascot__blink {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: mascot-blink 9s ease-in-out infinite;
+}
+
+// Distances are in the SVG's own units (the mark is 600 wide).
+@keyframes mascot-look {
+  0%, 30%   { transform: translate(0, 0); }
+  34%, 46%  { transform: translate(34px, -6px); }
+  50%, 54%  { transform: translate(0, 0); }
+  58%, 70%  { transform: translate(-34px, -6px); }
+  74%, 100% { transform: translate(0, 0); }
+}
+
+@keyframes mascot-blink {
+  0%, 86%, 92%, 100% { transform: scaleY(1); }
+  89%                { transform: scaleY(0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot, .mascot__look, .mascot__blink { animation: none; }
+}
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  text-align: left;
+}
+
+.suggestion {
+  border: 1px solid var(--border-light);
+  background: var(--surf-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--text-p);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-swift), background 180ms;
+
+  &:active { transform: scale(0.97); }
+  @media (hover: hover) { &:hover { background: var(--surf-card); } }
+}
+
+// ── Availability notice ──────────────────────────────────────
+.notice {
+  margin: auto 0;
+  padding: 24px 20px;
+  border-radius: var(--r-lg);
+  background: var(--surf-card);
+  border: 1px solid var(--border-light);
+  box-shadow: var(--sh-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+
+  h2 { font-family: var(--font-d); font-size: 1.25rem; }
+  p { color: var(--text-s); line-height: 1.45; }
+}
+.notice-sub { font-size: 0.875rem; }
+.notice-err { color: var(--rose) !important; font-size: 0.875rem; }
+
+// ── Composer ─────────────────────────────────────────────────
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: calc(100% - 24px);
+  max-width: 760px;
+  // Sits above the keyboard when it's open (--kb is set by KeyboardService
+  // on iOS), otherwise above the home indicator. Only this moves — the
+  // header is fixed and the message list shrinks to fit.
+  margin: 0 auto calc(max(var(--kb, 0px), env(safe-area-inset-bottom, 0px)) + 12px);
+  transition: margin-bottom 250ms cubic-bezier(0.25, 0.1, 0.25, 1);
+  padding: 6px 6px 6px 16px;
+  border-radius: 26px;
+  background: var(--ciab-nav-track-bg);
+  backdrop-filter: var(--ciab-nav-track-blur);
+  -webkit-backdrop-filter: var(--ciab-nav-track-blur);
+  border: 1px solid var(--border-med);
+  box-shadow: var(--sh-md);
+
+  // The note below takes over the gap to the home indicator.
+  &.with-note { margin-bottom: 6px; }
+
+  textarea {
+    flex: 1;
+    resize: none;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font-size: 1rem; // ≥16px stops iOS zooming on focus
+    line-height: 1.4;
+    padding: 9px 0;
+    max-height: 140px;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+
+    &::placeholder { color: var(--text-m); }
+  }
+}
+
+.mode {
+  flex: none;
+  align-self: flex-end;
+  width: 36px;
+  height: 36px;
+  margin: 2px 2px 2px -8px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--text-s);
+  cursor: pointer;
+  transition: background 180ms, color 180ms, transform 200ms var(--ease-swift);
+
+  &:active { transform: scale(0.9); }
+  &:disabled { opacity: 0.4; }
+}
+
+.send {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: var(--bubble-me);
+  cursor: pointer;
+  transition: transform 200ms var(--ease-swift), opacity 200ms;
+
+  &:active:not(:disabled) { transform: scale(0.9); }
+  &:disabled { opacity: 0.35; cursor: default; }
+
+  // Dictation finished: a ring fills around the send button while it
+  // counts down to sending by itself (AUTO_SEND_MS).
+  &.auto {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: conic-gradient(var(--iris) calc(var(--p) * 1turn), transparent 0);
+      -webkit-mask: radial-gradient(circle, transparent 21px, #000 22px);
+      mask: radial-gradient(circle, transparent 21px, #000 22px);
+      animation: auto-send 1.5s linear forwards;
+    }
+  }
+
+  // Empty box → mic. While listening it turns rose and pulses.
+  &.mic.live {
+    background: var(--rose);
+    animation: mic-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@property --p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes auto-send {
+  from { --p: 0; }
+  to   { --p: 1; }
+}
+
+@keyframes mic-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rose) 45%, transparent); }
+  50%      { box-shadow: 0 0 0 8px color-mix(in srgb, var(--rose) 0%, transparent); }
+}
+
+// 🔊 under the newest reply.
+.speak {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: -4px 0 2px 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-m);
+  cursor: pointer;
+  transition: color 160ms, background 160ms;
+
+  &:hover, &.on { color: var(--iris); background: color-mix(in srgb, var(--iris) 10%, transparent); }
+}
+
+// ── Free-floating header ─────────────────────────────────────
+// No bar behind the header: just the hamburger, title and the morph menu's
+// own glass pill, which is left as the one highlighted control.
+ciab-app-header {
+  --ciab-header-bg: transparent;
+  --ciab-header-blur: none;
+  --ciab-header-shadow: none;
+}
+:host ::ng-deep .ciab-header { border-color: transparent !important; }
+
+// The header renders an invisible spacer when it has no built-in trailing
+// action; the morph menu takes that slot instead.
+:host ::ng-deep .ciab-header__spacer { display: none; }
+
+// The header's built-in hamburger is swapped for app-glass-icon-button
+// (projected into [ciab-header-leading]) so it matches the morph trigger.
+:host ::ng-deep ciab-app-header .ciab-header__hamburger { display: none; }
+
+// Three bars → × when the drawer is open (same motion as ciab-app-header).
+.burger {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  i {
+    display: block;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 300ms ease-in-out, opacity 200ms ease;
+  }
+
+  &.open {
+    i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    i:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  }
+}
+
+// Messages fade out under the floating header instead of colliding with it.
+.top-fade {
+  position: fixed;
+  inset: 0 0 auto;
+  height: calc(env(safe-area-inset-top, 0px) + 108px);
+  // Frosted, not opaque: content stays visible behind the header, just blurred.
+  background: color-mix(in srgb, var(--surface) 35%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  mask-image: linear-gradient(#000 55%, transparent);
+  -webkit-mask-image: linear-gradient(#000 55%, transparent);
+  pointer-events: none;
+  z-index: 800; // below ciab-app-header (900)
+}
+
+:host ::ng-deep .more-menu {
+  --ciab-mm-radius-collapsed: 999px;
+
+  .ciab-mm__trigger {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+}
+
+// ── History drawer ───────────────────────────────────────────
+.drawer {
+  --ciab-sidenav-width: min(300px, calc(100vw - 20px));
+}
+
+.drawer-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 8px;
+}
+
+.drawer-empty {
+  text-align: center;
+  color: var(--text-m);
+  font-size: 0.875rem;
+  padding: 8px 0;
+}
+
+.drawer-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.link-danger {
+  border: 0;
+  background: none;
+  color: var(--rose);
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.ai-note {
+  width: calc(100% - 48px);
+  max-width: 760px;
+  margin: 0 auto calc(env(safe-area-inset-bottom, 0px) + 8px);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+  color: var(--text-m);
+  text-align: center;
+}
+
+.privacy {
+  font-size: 0.75rem;
+  color: var(--text-m);
+  text-align: center;
+}
+
+// ── Settings sheet ───────────────────────────────────────────
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+
+
+.sheet-body .privacy { margin-top: 8px; }
+
+// ── Welcome dialog ───────────────────────────────────────────
+.welcome-points {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+
+  li { display: flex; gap: 12px; align-items: flex-start; }
+  // Drawn icons rather than emoji: identical on every device (the iOS
+  // simulator's WebKit, for one, renders emoji as "?" boxes).
+  .wp-icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    color: #fff;
+    background: linear-gradient(135deg, #27D3FA, #3B82F6 55%, #7C3AED);
+    box-shadow: 0 4px 12px color-mix(in srgb, #3B82F6 35%, transparent);
+  }
+  b { font-size: 0.9375rem; color: var(--text-p); }
+  p { font-size: 0.8125rem; color: var(--text-s); line-height: 1.4; margin-top: 2px; }
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+
+  ciab-button { flex: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+
+// Drawn lock before the "stays on this device" lines (emoji don't render
+// everywhere — the iOS simulator shows them as "?" boxes).
+.privacy .lock {
+  display: inline-block;
+  vertical-align: -2px;
+  margin-right: 5px;
+  opacity: 0.8;
+}
+
+// ── No on-device AI dialog ───────────────────────────────────
+.ai-dialog-hint {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--text-s);
+  text-align: center;
+  margin: 0 0 8px;
+}
