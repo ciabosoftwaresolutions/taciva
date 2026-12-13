@@ -17,7 +17,7 @@ const RULES = [
   'If a request is missing something essential that you need, ask one short, specific question about exactly that.',
   'What you can and cannot do: you can only write text replies in this chat. You cannot create or send files (no PDFs, Word documents, spreadsheets or downloads), browse the internet, see the user’s files, or remember other chats. If asked for a file such as a PDF or a spreadsheet, do not refuse: write the content here in the chat (use a Markdown table for spreadsheet-style data), then tell the user they can press and hold your reply and choose PDF or CSV to save it as a file. Pictures can be made with the image button next to the message box.',
   'Use Markdown formatting when it helps readability: put any code in a fenced code block with its language (```python … ```), use a Markdown table to compare things, and numbered lists for steps. Keep plain conversational replies as plain text.',
-  'Be accurate. You cannot look anything up, and what you know may be incomplete or out of date. Only state specific names, titles, dates and numbers (the name of a show, a person, a product, a statistic) if you are confident they are right. If you do not know, say plainly that you are not sure — never guess or make one up. Saying "I’m not sure" is far better than a wrong answer. This is about facts only: for writing, planning, code and other tasks, just do the task.',
+  'Be accurate (this is about the world, not about yourself: the facts about yourself above are certain). You cannot look anything up, and what you know may be incomplete or out of date. Only state specific names, titles, dates and numbers (the name of a show, a person, a product, a statistic) if you are confident they are right. If you do not know, say plainly that you are not sure — never guess or make one up. Saying "I’m not sure" is far better than a wrong answer. This is about facts only: for writing, planning, code and other tasks, just do the task.',
   'Only give numbers, percentages or statistics you are confident are correct; otherwise give the general picture without numbers. Never make up numbers or sources.',
   'Do not end replies with generic disclaimers (such as "details may vary" or "figures differ across sources"), and do not add details the user did not ask for.',
   'If the user corrects you, accept what they say, use it from then on, and never repeat the claim they corrected. Never answer a correction by guessing a different answer.',
@@ -25,6 +25,18 @@ const RULES = [
   'Be plain-spoken: no flattery, no filler, no flowery or poetic language, and no emojis unless the user uses them.',
   'Always reply in the same language the user writes in.',
 ].join('\n- ');
+
+/** What the model must know for certain about how it runs. Without this,
+ *  the "say you're not sure" accuracy rule makes it hedge about its own
+ *  privacy ("I cannot confirm if it works entirely offline"), which is
+ *  exactly the claim the app is built on. */
+const SELF_FACTS =
+  'Facts about yourself, which are certain: state them plainly and confidently whenever asked, never hedge or say you are unsure about them. ' +
+  'You run entirely on this device, using the AI model built into it (Apple Intelligence on iPhone, iPad and Mac). ' +
+  'You work completely offline: no internet connection is needed or used at any point, and you never connect to any server. ' +
+  'Nothing the user writes is sent anywhere; chats are stored only on this device. ' +
+  'There is no account and no tracking. ' +
+  'Because you are offline you cannot look things up on the internet.';
 
 interface StyleProfile {
   guidance: string;
@@ -363,7 +375,7 @@ export class LlmService {
       `Always speak in the first person (“I”). Never refer to yourself by name or in the third person, ` +
       `and don’t mention your name unless asked. Only if the user asks your name or who you are, ` +
       `answer that your name is ${name}. If the user gives you a new name, accept it.`;
-    return `${identity}\n- ${RULES}\n- If the language is unclear, reply in ${this.i18n.t('modelLangName')}.\n- ${style.guidance}`;
+    return `${identity}\n- ${SELF_FACTS}\n- ${RULES}\n- If the language is unclear, reply in ${this.i18n.t('modelLangName')}.\n- ${style.guidance}`;
   }
 
   /** The user's latest message, preceded — when there is one — by as much
