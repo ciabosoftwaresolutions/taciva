@@ -26,8 +26,12 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSAlarmKitUsageDescription</key>
+	<string>Taciva sets the timers and alarms you ask for in a chat. They are scheduled on this device only.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Taciva uses the microphone only while you dictate a message. Your voice is turned into text on this device and is never recorded or sent anywhere.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Taciva adds the reminders you ask for in a chat to the Reminders app. It does not read your other reminders or send them anywhere.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Dictation is converted to text entirely on this device. Your voice is never sent to Apple or anyone else.</string>
 	<key>UIApplicationSceneManifest</key>

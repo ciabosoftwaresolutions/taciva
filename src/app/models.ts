@@ -14,6 +14,25 @@ export interface Message {
   /** User turn that asked for an image. Image turns are kept out of the
    *  text model's context — it can't see them and they only confuse it. */
   imagePrompt?: boolean;
+  /** User turn that asked for a timer, alarm or calendar event. Like image
+   *  turns, action turns are kept out of the text model's context. */
+  actionPrompt?: boolean;
+  /** Assistant turn that reports a phone action (see phone-actions.ts). */
+  action?: PhoneActionRecord;
+}
+
+/** What Taciva did on the phone, kept so the chat can offer Cancel. */
+export interface PhoneActionRecord {
+  kind: 'timer' | 'alarm' | 'event' | 'reminder' | 'message' | 'call' | 'directions' | 'alarms' | 'info' | 'ask';
+  /** AlarmKit id of a timer or alarm. */
+  alarmId?: string;
+  /** Reminders-app id of a reminder Taciva added. */
+  reminderId?: string;
+  /** When the timer or alarm rings, or the reminder is due (ms). */
+  at?: number;
+  cancelled?: boolean;
+  /** A "show my alarms" answer: the alarms it listed, each with its own Cancel. */
+  alarms?: { id: string; at: number; cancelled?: boolean }[];
 }
 
 export interface Chat {

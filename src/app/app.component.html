@@ -168,6 +168,29 @@
         </button>
       </div>
     }
+    @if (m.action?.alarms?.length && writing()?.id !== m.id) {
+      <div class="row alarm-list">
+        @for (a of m.action!.alarms!; track a.id) {
+          @if (a.cancelled) {
+            <span class="action-state">{{ alarmTime(a.at) }} · {{ i18n.t('actionCancelled') }}</span>
+          } @else if (isUpcoming(a.at)) {
+            <button type="button" class="retry" (click)="cancelListed(m, a.id)">{{ i18n.t('actionCancel') }} {{ alarmTime(a.at) }}</button>
+          }
+        }
+        @if (hasOpenAlarms(m)) {
+          <button type="button" class="retry" (click)="cancelListed(m, null)">{{ i18n.t('cancelAll') }}</button>
+        }
+      </div>
+    }
+    @if ((m.action?.alarmId || m.action?.reminderId) && writing()?.id !== m.id) {
+      <div class="row">
+        @if (m.action?.cancelled) {
+          <span class="action-state">{{ i18n.t('actionCancelled') }}</span>
+        } @else if (canCancel(m)) {
+          <button type="button" class="retry" (click)="cancelAction(m)">{{ i18n.t('actionCancel') }}</button>
+        }
+      </div>
+    }
     @if (m.failed) {
       <div class="row">
         <button type="button" class="retry" [disabled]="thinking()" (click)="retry(m.id)">{{ i18n.t('tryAgain') }}</button>
@@ -177,7 +200,7 @@
 
   @if (typingHere()) {
     <div class="row">
-      <div class="bubble typing"><ciab-loading variant="dots" size="xs"></ciab-loading></div>
+      <div class="bubble typing"><ciab-loading variant="dots" size="sm" [container]="false"></ciab-loading></div>
     </div>
   }
 </main>
@@ -256,6 +279,8 @@
       <button type="button" (click)="openLegal('privacy')">{{ legalTitle('privacy') }}</button>
       <span aria-hidden="true">·</span>
       <button type="button" (click)="openLegal('terms')">{{ legalTitle('terms') }}</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" (click)="openSource()">{{ i18n.t('sourceCode') }}</button>
     </p>
   </div>
 </ng-template>

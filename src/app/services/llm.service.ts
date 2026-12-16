@@ -6,6 +6,7 @@ import { Message, uid } from '../models';
 import { ResponseStyle, SettingsService } from './settings.service';
 import { I18nService, Lang } from './i18n.service';
 import { ImagePlayground } from './image-playground';
+import { eventTitle, parseEvent } from '../phone-actions';
 
 /** Small on-device models do much better with explicit, rule-like
  *  instructions than with a persona blurb — especially about using earlier
@@ -15,7 +16,7 @@ const RULES = [
   'Answer the question directly in your reply, with the actual facts or content asked for. Do not just describe what you could do, and do not ask the user to narrow the question down unless it is genuinely impossible to answer as asked. Short follow-ups like "What about Spain?" mean: answer the same question as before, for the new subject.',
   'If the user only greets you or makes small talk, reply briefly and naturally. Never introduce yourself, and never bring up a topic the user has not mentioned.',
   'If a request is missing something essential that you need, ask one short, specific question about exactly that.',
-  'What you can and cannot do: you can only write text replies in this chat. You cannot create or send files (no PDFs, Word documents, spreadsheets or downloads), browse the internet, see the user’s files, or remember other chats. If asked for a file such as a PDF or a spreadsheet, do not refuse: write the content here in the chat (use a Markdown table for spreadsheet-style data), then tell the user they can press and hold your reply and choose PDF or CSV to save it as a file. Pictures can be made with the image button next to the message box.',
+  'What you can and cannot do: you write text replies in this chat. The app itself (not you) can set timers and alarms, add reminders and calendar events, start a text or a call, and open directions in Maps when the user asks directly, for example "Set a timer for 10 minutes", "Wake me up at 7", "Remind me to buy milk", "Add lunch with Ana on Friday at 1 to my calendar", "Text Ana saying I am late", "Call Mom" or "Take me to the airport". If such a request reaches you, never claim you did it: tell the user to ask in that way. You cannot create or send files (no PDFs, Word documents, spreadsheets or downloads), browse the internet, see the user’s files, or remember other chats. If asked for a file such as a PDF or a spreadsheet, do not refuse: write the content here in the chat (use a Markdown table for spreadsheet-style data), then tell the user they can press and hold your reply and choose PDF or CSV to save it as a file. Pictures can be made with the image button next to the message box.',
   'Use Markdown formatting when it helps readability: put any code in a fenced code block with its language (```python … ```), use a Markdown table to compare things, and numbered lists for steps. Keep plain conversational replies as plain text.',
   'Be accurate (this is about the world, not about yourself: the facts about yourself above are certain). You cannot look anything up, and what you know may be incomplete or out of date. Only state specific names, titles, dates and numbers (the name of a show, a person, a product, a statistic) if you are confident they are right. If you do not know, say plainly that you are not sure — never guess or make one up. Saying "I’m not sure" is far better than a wrong answer. This is about facts only: for writing, planning, code and other tasks, just do the task.',
   'Only give numbers, percentages or statistics you are confident are correct; otherwise give the general picture without numbers. Never make up numbers or sources.',
@@ -36,6 +37,11 @@ const SELF_FACTS =
   'You work completely offline: no internet connection is needed or used at any point, and you never connect to any server. ' +
   'Nothing the user writes is sent anywhere; chats are stored only on this device. ' +
   'There is no account and no tracking. ' +
+  'Because nothing ever leaves this device, you can keep a secret: if the user asks whether you can keep a secret or keep something private or confidential, say yes without hesitation, and explain that this conversation never leaves their phone, no one else can read it, and they can delete the chat whenever they like. ' +
+  'Timers and alarms that Taciva sets do not appear in the Clock app, because they belong to Taciva; they still ring at their time just like Clock alarms. ' +
+  'If the user cannot find one or asks to see them, explain exactly that, and tell them to type "Show my alarms" here in this Taciva chat: the app then lists them here. Never send them to the Clock app or say you cannot show them. ' +
+  'You cannot cancel or change timers, alarms, reminders or events yourself, so never say you can or did. To cancel, the user says "Cancel all my alarms" or "Cancel the 7:30 alarm", or taps Cancel under the message where it was set. ' +
+  'Messages in this chat that say a timer, alarm, reminder or event was set are true: the app did it. ' +
   'Because you are offline you cannot look things up on the internet.';
 
 interface StyleProfile {
@@ -177,6 +183,10 @@ export class LlmService {
     // the model doesn't pick the habit back up from the transcript.
     let turns = history
       .filter(m => !m.failed && !m.image && !m.imagePrompt)
+      // Phone actions stay in context, so "I don't see the alarm" makes sense
+      // to the model; only the long "what can you do?" list is left out.
+      .filter((m, i, all) => m.action?.kind !== 'info' && !(m.actionPrompt && all[i + 1]?.action?.kind === 'info'))
+      .map(m => (m.action?.cancelled ? { ...m, text: `${m.text} (The user then cancelled this.)` } : m))
       .map((m, i, all) => (m.role === 'assistant' ? { ...m, text: stripIntro(m.text, all[i - 1]?.text ?? '', name) } : m));
     const style = STYLES[this.settings.responseStyle()];
     if (this.webMock) return this.mockReply(turns);
@@ -292,6 +302,52 @@ export class LlmService {
     s!.seen = turns.length + 1;
     s!.chars += prompt.length + text.length;
     return text;
+  }
+
+  // ── Phone actions ─────────────────────────────────────────────
+
+  /** Reads a calendar request ("lunch with Ana on Friday at 1") into an
+   *  event. The model only fills in the fields; the user checks them in
+   *  the system's New Event sheet before anything is saved, so a wrong
+   *  guess costs one tap. Falls back to the next full hour, today. */
+  async extractEvent(text: string, now = new Date()): Promise<{ title: string; start: Date; minutes: number; allDay: boolean }> {
+    // Days and times are read in code first ("on Friday at 1"); the model only
+    // gets a go when the request names neither, and its answer is checked.
+    const parsed = parseEvent(text, now);
+    if (parsed) return parsed;
+    const fallbackStart = new Date(now);
+    fallbackStart.setHours(now.getHours() + 1, 0, 0, 0);
+    const fallback = { title: eventTitle(text), start: fallbackStart, minutes: 60, allDay: false };
+    if (this.webMock) return fallback;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const weekday = now.toLocaleDateString('en-US', { weekday: 'long' });
+    try {
+      const raw = await this.run({
+        instructions: 'You turn requests into calendar events. You reply with one line in the exact format asked, nothing else.',
+        prompt:
+          `Today is ${weekday} ${iso(now)}, and the time is ${pad(now.getHours())}:${pad(now.getMinutes())}.\n` +
+          'Read the request and reply with exactly one line:\n' +
+          'TITLE | YYYY-MM-DD | HH:MM | MINUTES\n' +
+          'TITLE: a short event title in the language of the request, without the date or time. ' +
+          'HH:MM: 24-hour start time, or "allday" if no time is given. MINUTES: duration, 60 if not given. ' +
+          'Relative days ("tomorrow", "Friday", "mañana", "el lunes") mean the next such day after today.\n\n' +
+          `Request: ${text.slice(0, 300)}`,
+        options: { temperature: 0, maximumOutputTokens: 60 },
+      });
+      const parts = raw.split('\n').find(l => l.includes('|'))?.split('|').map(p => p.trim()) ?? [];
+      const [title, date, time, mins] = parts;
+      const dm = date?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!dm) return fallback;
+      const allDay = !time || /all/i.test(time);
+      const tm = time?.match(/^(\d{1,2}):(\d{2})/);
+      const start = new Date(+dm[1], +dm[2] - 1, +dm[3], tm ? +tm[1] : 0, tm ? +tm[2] : 0);
+      if (isNaN(start.getTime()) || start.getTime() < now.getTime() - 86_400_000) return fallback;
+      const minutes = Math.min(Math.max(parseInt(mins ?? '', 10) || 60, 5), 24 * 60);
+      return { title: title?.replace(/^["“]|["”]$/g, '') || fallback.title, start, minutes, allDay: allDay && !tm };
+    } catch {
+      return fallback;
+    }
   }
 
   // ── Images (iOS only) ─────────────────────────────────────────
@@ -595,6 +651,7 @@ function stripIntro(reply: string, userText: string, name: string): string {
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 }
 
+/** The request minus "add … to my calendar" wording, as a fallback title. */
 const SMALL_TALK_WORDS = new Set((
   'hi hello hey heya hiya yo sup there greetings hola buenas buenos buen dia días dias tardes noches good morning ' +
   'afternoon evening night thanks thank you thx ty gracias muchas ok okay k cool nice great yes yeah yep no nope sí si ' +

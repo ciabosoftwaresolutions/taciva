@@ -25,8 +25,8 @@ export interface LegalDoc {
 }
 
 export const LEGAL_UPDATED: Record<LegalLang, string> = {
-  en: 'October 18, 2026',
-  es: '18 de octubre de 2026',
+  en: 'December 16, 2026',
+  es: '16 de diciembre de 2026',
 };
 
 export const LEGAL_CONTACT = 'info.software@ciabo.co';
@@ -68,7 +68,8 @@ export const LEGAL: Record<LegalLang, Record<LegalDocId, LegalDoc>> = {
           paragraphs: [
             'Replies and images are produced by AI models built into your phone\'s operating system: Apple ' +
               'Intelligence (including Image Playground) on iPhone, and Gemini Nano on supported Android phones. ' +
-              'Taciva runs them on-device and works offline; it does not send your conversations to the internet.',
+              'Taciva runs them on-device and works offline; it does not send your conversations to the internet.' +
+              ' Image Playground is the one exception to working offline: Apple requires an internet connection to create images, and that connection is made by Apple under its own privacy policy, not by Taciva.',
             'These system features are provided by Apple and Google and are also covered by their own terms and ' +
               'privacy policies. On Android, Gemini Nano may need a one-time download, which is handled by Google ' +
               'Play services.',
@@ -95,11 +96,19 @@ export const LEGAL: Record<LegalLang, Record<LegalDocId, LegalDoc>> = {
           ],
         },
         {
+          heading: 'Phone features',
+          paragraphs: [
+            'When you ask, Taciva can set timers and alarms, add reminders and calendar events, start a text message or a call, and open directions. It uses your device\'s own system features for this and does only what you asked.',
+            'Timers and alarms are scheduled on your device by the system\'s alarm service; on iPhone you are asked for permission the first time. Reminders are added to your Reminders app (you are asked for access the first time); Taciva writes only the reminder you asked for and never reads your other reminders. Calendar events open in the system\'s New Event screen: nothing is saved unless you tap Add, and Taciva cannot see your calendar.',
+            'For texts and calls you choose the person in the system\'s contact picker, and Taciva receives only the phone number you tap, never your contacts. You send the text yourself in Messages, and calls are made by the Phone app. Directions open in Apple Maps, which uses the internet under Apple\'s own privacy policy; Taciva itself sends nothing. None of this is ever sent to us.',
+          ],
+        },
+        {
           heading: 'Permissions',
           paragraphs: [
             'Taciva does not ask for access to your contacts, location, camera or photos, and on Android it does not ' +
               'even have permission to use the internet. It asks for the microphone (and, on iPhone, iPad and Mac, ' +
-              'speech recognition) only when you first use dictation, and only for the purpose described under Voice. On Android it also uses vibration (for haptic ' +
+              'speech recognition) only when you first use dictation, and only for the purpose described under Voice. On iPhone it also asks to schedule alarms and to add to your Reminders, each only the first time you ask for one, and only for the purposes described under Phone features. On Android it also uses vibration (for haptic ' +
               'feedback) and reads network status, which comes from Google\'s on-device AI library and cannot send any ' +
               'data.',
             'If you allow notifications, Taciva uses them only to tell you a reply is ready, or that the app needs to be ' +
@@ -280,7 +289,8 @@ export const LEGAL: Record<LegalLang, Record<LegalDocId, LegalDoc>> = {
             'Las respuestas y las imágenes las generan modelos de IA integrados en el sistema operativo de tu ' +
               'teléfono: Apple Intelligence (incluido Image Playground) en iPhone y Gemini Nano en los Android ' +
               'compatibles. Taciva los usa en el dispositivo y funciona sin conexión; no envía tus conversaciones a ' +
-              'internet.',
+              'internet.' +
+              ' Image Playground es la única excepción a funcionar sin conexión: Apple exige conexión a internet para crear imágenes, y esa conexión la hace Apple según su propia política de privacidad, no Taciva.',
             'Estas funciones del sistema las proporcionan Apple y Google, y también se rigen por sus propios términos ' +
               'y políticas de privacidad. En Android, Gemini Nano puede requerir una descarga única, gestionada por ' +
               'los servicios de Google Play.',
@@ -308,11 +318,19 @@ export const LEGAL: Record<LegalLang, Record<LegalDocId, LegalDoc>> = {
           ],
         },
         {
+          heading: 'Funciones del teléfono',
+          paragraphs: [
+            'Cuando se lo pides, Taciva puede poner temporizadores y alarmas, añadir recordatorios y eventos al calendario, empezar un mensaje de texto o una llamada y abrir indicaciones. Para ello usa las funciones del sistema de tu dispositivo y solo hace lo que le pediste.',
+            'Los temporizadores y alarmas los programa en tu dispositivo el servicio de alarmas del sistema; en iPhone se te pide permiso la primera vez. Los recordatorios se añaden a tu app Recordatorios (se te pide acceso la primera vez); Taciva solo escribe el recordatorio que pediste y nunca lee los demás. Los eventos se abren en la pantalla Nuevo evento del sistema: no se guarda nada a menos que toques Añadir, y Taciva no puede ver tu calendario.',
+            'Para mensajes y llamadas eliges a la persona en el selector de contactos del sistema, y Taciva solo recibe el número que tocas, nunca tus contactos. El mensaje lo envías tú desde Mensajes y las llamadas las hace la app Teléfono. Las indicaciones se abren en Apple Maps, que usa internet según la política de privacidad de Apple; Taciva no envía nada. Nada de esto nos llega nunca.',
+          ],
+        },
+        {
           heading: 'Permisos',
           paragraphs: [
             'Taciva no pide acceso a tus contactos, ubicación, cámara ni fotos, y en Android ni siquiera tiene permiso ' +
               'para usar internet. Solo pide el micrófono (y, en iPhone, iPad y Mac, el reconocimiento de voz) la ' +
-              'primera vez que usas el dictado, y solo para lo descrito en Voz. En Android también usa la vibración (para la respuesta háptica) y ' +
+              'primera vez que usas el dictado, y solo para lo descrito en Voz. En iPhone también pide poder programar alarmas y añadir a tus Recordatorios, cada uno solo la primera vez que pides algo así, y solo para lo descrito en Funciones del teléfono. En Android también usa la vibración (para la respuesta háptica) y ' +
               'consulta el estado de la red, que proviene de la librería de IA local de Google y no puede enviar ningún ' +
               'dato.',
             'Si permites las notificaciones, Taciva solo las usa para avisarte de que una respuesta está lista o de que ' +

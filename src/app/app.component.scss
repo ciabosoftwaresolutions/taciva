@@ -196,6 +196,17 @@
   &:disabled { opacity: 0.4; }
 }
 
+.alarm-list {
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.action-state {
+  color: var(--text-s);
+  font-size: 0.875rem;
+  padding: 2px 6px 6px;
+}
+
 // ── Long-press edit menu (native-style) ───────────────────────
 .edit-menu-scrim {
   position: fixed;

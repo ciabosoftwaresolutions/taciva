@@ -64,6 +64,32 @@ export class ChatStoreService {
     this.mutate(chatId, c => ({ ...c, title, titled: true }));
   }
 
+  patchMessage(chatId: string, messageId: string, patch: Partial<Message>): void {
+    this.mutate(chatId, c => ({ ...c, messages: c.messages.map(m => (m.id === messageId ? { ...m, ...patch } : m)) }));
+  }
+
+  /** Marks timers/alarms as cancelled wherever they were set, in any chat. */
+  markAlarmsCancelled(ids: string[]): void {
+    const set = new Set(ids);
+    const hit = (m: Message) =>
+      (!!m.action?.alarmId && set.has(m.action.alarmId)) || !!m.action?.alarms?.some(a => set.has(a.id));
+    const mark = (m: Message): Message => {
+      const a = m.action!;
+      return {
+        ...m,
+        action: {
+          ...a,
+          cancelled: a.alarmId ? a.cancelled || set.has(a.alarmId) : a.cancelled,
+          alarms: a.alarms?.map(x => (set.has(x.id) ? { ...x, cancelled: true } : x)),
+        },
+      };
+    };
+    this.chats.update(list =>
+      list.map(c => (c.messages.some(hit) ? { ...c, messages: c.messages.map(m => (hit(m) ? mark(m) : m)) } : c)),
+    );
+    this.scheduleSave();
+  }
+
   removeMessage(chatId: string, messageId: string): void {
     this.mutate(chatId, c => ({ ...c, messages: c.messages.filter(m => m.id !== messageId) }));
   }

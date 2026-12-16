@@ -37,6 +37,8 @@ import { isMac, zoomViewport } from './services/app-env';
 import { SpeechService } from './services/speech.service';
 import { shareFile, slug } from './services/export.service';
 import { toCsv, toPdf } from './message-export';
+import { ActionRequest, detectAction, isCapabilitiesQuestion } from './phone-actions';
+import { PhoneActionsService } from './services/phone-actions.service';
 
 const MAX_INPUT = 2000;
 /** Pause after dictation ends before the message sends by itself. */
@@ -57,6 +59,7 @@ const OUTPUTS_MIN_WIDTH = 1000;
 /** The welcome shows on the very first launch only (tracked by
  *  WELCOMED_KEY). Set to true to see it on every launch while testing. */
 const WELCOME_EVERY_LAUNCH = false;
+const SOURCE_URL = 'https://github.com/ciabosoftwaresolutions/taciva';
 const WELCOMED_KEY = 'taciva-welcomed';
 
 @Component({
@@ -87,6 +90,7 @@ const WELCOMED_KEY = 'taciva-welcomed';
 })
 export class AppComponent {
   protected readonly llm = inject(LlmService);
+  private readonly phone = inject(PhoneActionsService);
   protected readonly store = inject(ChatStoreService);
   protected readonly theme = inject(ThemeService);
   protected readonly settings = inject(SettingsService);
@@ -107,7 +111,9 @@ export class AppComponent {
   protected readonly draft = signal('');
   /** Chat currently waiting on the model — one generation at a time. */
   private readonly generatingId = signal<string | null>(null);
-  protected readonly thinking = computed(() => this.generatingId() !== null);
+  /** A timer, alarm or event is being set up (the event sheet may be open). */
+  protected readonly actionBusy = signal(false);
+  protected readonly thinking = computed(() => this.generatingId() !== null || this.actionBusy());
   protected readonly typingHere = computed(() => {
     const id = this.generatingId();
     return id !== null && id === this.store.activeId();
@@ -302,9 +308,86 @@ export class AppComponent {
     // First send only: ask for notification permission BEFORE generating —
     // the system prompt briefly takes the app out of the foreground, which
     // would otherwise interrupt this very reply.
+    // Timers, alarms, calendar events and "what can you do?" are answered
+    // by the app, not the model.
+    // "Cancel all of them" only means alarms right after alarms were set or listed.
+    const last = [...(this.store.active()?.messages ?? [])].reverse().find(m => m.role === 'assistant');
+    const alarmsInView = ['timer', 'alarm', 'alarms'].includes(last?.action?.kind ?? '');
+    const action = detectAction(prompt, new Date(), alarmsInView);
+    if (action || isCapabilitiesQuestion(prompt)) {
+      await this.runAction(prompt, action);
+      return;
+    }
     await this.bgReply.ensurePermission();
     this.store.append({ role: 'user', text: prompt });
     await this.generate();
+  }
+
+  private async runAction(prompt: string, req: ActionRequest | null): Promise<void> {
+    this.store.append({ role: 'user', text: prompt, actionPrompt: true });
+    const id = this.store.activeId() ?? undefined;
+    this.actionBusy.set(true);
+    try {
+      const out = req ? await this.phone.run(req) : { text: this.i18n.t('capabilities'), action: { kind: 'info' as const } };
+      if ('cancelledIds' in out && out.cancelledIds?.length) this.store.markAlarmsCancelled(out.cancelledIds);
+      const reply = this.store.append({ role: 'assistant', text: out.text, action: out.action }, id);
+      if (out.action.alarmId || out.action.reminderId) this.haptics.success(); else this.haptics.selection();
+      this.typewrite(reply);
+      if (id) void this.nameChat(id);
+    } finally {
+      this.actionBusy.set(false);
+    }
+  }
+
+  /** One alarm in a "show my alarms" list, or all of them (id = null). */
+  protected async cancelListed(m: Message, id: string | null): Promise<void> {
+    const ids = (m.action?.alarms ?? []).filter(a => !a.cancelled && (id === null || a.id === id)).map(a => a.id);
+    if (!ids.length) return;
+    this.haptics.light();
+    const done: string[] = [];
+    for (const one of ids) {
+      try {
+        await this.phone.cancel({ kind: 'alarm', alarmId: one });
+        done.push(one);
+      } catch {
+        /* toast below */
+      }
+    }
+    if (done.length) this.store.markAlarmsCancelled(done);
+    if (done.length < ids.length) this.toast(this.i18n.t('cancelFailed'), 'error');
+  }
+
+  protected isUpcoming(at: number): boolean {
+    return at > Date.now();
+  }
+
+  protected alarmTime(at: number): string {
+    return this.phone.when(at);
+  }
+
+  protected hasOpenAlarms(m: Message): boolean {
+    return (m.action?.alarms ?? []).filter(a => !a.cancelled && a.at > Date.now()).length > 1;
+  }
+
+  /** A timer or alarm that hasn't rung yet, or a reminder Taciva added. */
+  protected canCancel(m: Message): boolean {
+    const a = m.action;
+    if (!a || a.cancelled) return false;
+    if (a.reminderId) return true;
+    return !!a.alarmId && (a.at ?? 0) > Date.now();
+  }
+
+  protected async cancelAction(m: Message): Promise<void> {
+    const chatId = this.store.activeId();
+    if (!m.action || !chatId) return;
+    this.haptics.light();
+    try {
+      await this.phone.cancel(m.action);
+    } catch {
+      this.toast(this.i18n.t('cancelFailed'), 'error');
+      return;
+    }
+    this.store.patchMessage(chatId, m.id, { action: { ...m.action, cancelled: true } });
   }
 
   /** Drops a failed assistant turn and asks again. */
@@ -401,7 +484,7 @@ export class AppComponent {
   private async nameChat(chatId: string): Promise<void> {
     const chat = this.store.chats().find(c => c.id === chatId);
     if (!chat || (chat.titled && !isSmallTalk(chat.title))) return;
-    const first = chat.messages.find(m => m.role === 'user' && !m.imagePrompt && !isSmallTalk(m.text));
+    const first = chat.messages.find(m => m.role === 'user' && !m.imagePrompt && !m.actionPrompt && !isSmallTalk(m.text));
     if (!first) return;
     const title = await this.llm.title(first.text);
     if (title && !isSmallTalk(title)) this.store.rename(chatId, title);
@@ -678,6 +761,11 @@ export class AppComponent {
     this.settingsOpen.set(false);
     this.drawerOpen.set(false);
     setTimeout(() => this.legalOpen.set(id), fromSheet ? 320 : 0);
+  }
+
+  /** The public GitHub repo, so anyone can check the privacy claims. */
+  protected openSource(): void {
+    void this.phone.openLink(SOURCE_URL);
   }
 
   // ── Actions ──────────────────────────────────────────────────

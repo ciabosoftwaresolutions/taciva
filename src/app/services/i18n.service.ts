@@ -45,6 +45,7 @@ const en = {
   helloTitle: "What's on your mind?",
   helloBody: 'Private by design. Everything stays on this device, even offline.',
   suggestions: [
+    'What can you do?',
     'Explain how rainbows form like I’m five',
     'Give me three ideas for dinner tonight',
     'Write a polite note declining a meeting',
@@ -143,8 +144,56 @@ const en = {
   outputsTitle: 'Images',
   outputsEmpty: 'Images you create in this chat appear here.',
   aiNote: 'Taciva can make mistakes and can’t check facts online. Double-check important information.',
+  capabilities:
+    'Here’s what I can do, right here on your iPhone and completely offline:\n\n' +
+    '- **Answer questions** and explain things simply, from science and history to how-tos.\n' +
+    '- **General facts and knowledge.** I can’t look things up online, so I may not know about recent events.\n' +
+    '- **Write and edit**: messages, emails, summaries, lists and code.\n' +
+    '- **Plan**: meals, trips, workouts or your week.\n' +
+    '- **Work with your phone**:\n' +
+    '  - Timers: “Set a timer for 10 minutes”\n' +
+    '  - Alarms: “Wake me up at 7:30” (“Show my alarms”, “Cancel all my alarms”)\n' +
+    '  - Reminders: “Remind me to call the bank tomorrow at 10” or “Add eggs to my shopping list”\n' +
+    '  - Calendar: “Add lunch with Ana on Friday at 1 to my calendar”\n' +
+    '  - Texts and calls: “Text Ana saying I’m running late” or “Call Mom” (you pick them from your contacts, and you tap Send)\n' +
+    '  - Directions: “Take me to the airport” opens Apple Maps\n' +
+    '- **Create images** with the image button (Apple’s Image Playground needs an internet connection for this), read replies aloud, and save replies as PDF or CSV.\n\n' +
+    'Nothing you write here ever leaves your phone.',
+  timerTitle: 'Timer',
+  alarmTitle: 'Alarm',
+  stop: 'Stop',
+  tomorrow: 'tomorrow',
+  dayAt: '{day} at {t}',
+  timerSet: 'Done. Timer set for {d}; it will ring at {t}.',
+  alarmSet: 'Done. Alarm set for {t}.',
+  labelNote: '(“{l}”)',
+  eventSaved: 'Added “{l}” to your calendar.',
+  eventDismissed: 'Okay, nothing was added to your calendar.',
+  askDuration: 'How long should the timer be? For example: “Set a timer for 10 minutes”.',
+  askTime: 'What time should it ring? For example: “Set an alarm for 7:30 am”.',
+  alarmsDenied: 'Taciva isn’t allowed to set alarms. You can allow it for Taciva in the Settings app.',
+  actionFailed: 'Couldn’t set that up on this device.',
+  cancelFailed: 'Couldn’t cancel it; it’s still set. Try again in a moment.',
+  actionCancel: 'Cancel',
+  cancelAll: 'Cancel all',
+  noAlarms: 'You have no timers or alarms from Taciva coming up.',
+  noAlarmAtTime: 'There’s no Taciva alarm at that time. Ask “Show my alarms” to see them.',
+  alarmCancelledOne: 'Done. The alarm for {t} is cancelled.',
+  alarmsCancelled: 'Done. Cancelled {n} timers and alarms.',
+  alarmsList: 'Timers and alarms from Taciva that haven’t rung yet:',
+  alarmsListNote: 'They ring just like Clock alarms, but they belong to Taciva, so they don’t appear in the Clock app. Use the buttons below to cancel them.',
+  reminderSet: 'Added to Reminders: “{l}”.',
+  reminderSetDue: 'Added to Reminders: “{l}”, {t}.',
+  askReminder: 'What should I remind you about? For example: “Remind me to call the bank tomorrow at 10”.',
+  remindersDenied: 'Taciva isn’t allowed to add reminders. You can allow it for Taciva in the Settings app.',
+  messageSent: 'Message sent to {l}.',
+  messageNotSent: 'Okay, no message was sent.',
+  calling: 'Calling {l}…',
+  callNotMade: 'Okay, no call was made.',
+  directionsOpened: 'Opening directions to {l} in Apple Maps. Maps uses the internet for this; Taciva itself still sends nothing.',
+  actionCancelled: 'Cancelled',
   errImage: 'Couldn’t create that image.',
-  errImageUnsupported: 'Image Playground isn’t available right now. Make sure Apple Intelligence is on.',
+  errImageUnsupported: 'Image Playground isn’t available right now. Make sure Apple Intelligence is on and you’re connected to the internet.',
   notifChannel: 'Replies',
   notifReadyTitle: 'Your reply is ready',
   notifContinueTitle: 'Open Taciva to continue',
@@ -153,6 +202,7 @@ const en = {
   notifReturnBody: 'Your phone can only write replies while the app is open. It picks up again when you come back.',
   copy: 'Copy',
   close: 'Close',
+  sourceCode: 'Source code',
   copied: 'Copied',
   shareMessage: 'Share',
   errTimeout: 'That took too long. Please try again.',
@@ -205,6 +255,7 @@ const es: Strings = {
   helloTitle: '¿Qué tienes en mente?',
   helloBody: 'Privado por diseño. Todo se queda en este dispositivo, incluso sin conexión.',
   suggestions: [
+    '¿Qué puedes hacer?',
     'Explícame cómo se forma el arcoíris como si tuviera cinco años',
     'Dame tres ideas para cenar esta noche',
     'Escribe una nota amable para rechazar una reunión',
@@ -303,8 +354,56 @@ const es: Strings = {
   outputsTitle: 'Imágenes',
   outputsEmpty: 'Las imágenes que crees en este chat aparecerán aquí.',
   aiNote: 'Taciva puede equivocarse y no puede comprobar datos en internet. Verifica la información importante.',
+  capabilities:
+    'Esto es lo que puedo hacer, aquí en tu iPhone y totalmente sin conexión:\n\n' +
+    '- **Responder preguntas** y explicar las cosas de forma sencilla, desde ciencia e historia hasta guías prácticas.\n' +
+    '- **Datos y cultura general.** No puedo buscar en internet, así que puede que no sepa de acontecimientos recientes.\n' +
+    '- **Escribir y editar**: mensajes, correos, resúmenes, listas y código.\n' +
+    '- **Planificar**: comidas, viajes, entrenamientos o tu semana.\n' +
+    '- **Usar tu teléfono**:\n' +
+    '  - Temporizadores: “Pon un temporizador de 10 minutos”\n' +
+    '  - Alarmas: “Despiértame a las 7:30” (“Muéstrame mis alarmas”, “Cancela todas mis alarmas”)\n' +
+    '  - Recordatorios: “Recuérdame llamar al banco mañana a las 10” o “Agrega huevos a mi lista de compras”\n' +
+    '  - Calendario: “Agrega una cita con el dentista el lunes a las 10 a mi calendario”\n' +
+    '  - Mensajes y llamadas: “Mándale un mensaje a Ana diciendo que llego tarde” o “Llama a mamá” (eliges el contacto y tú tocas Enviar)\n' +
+    '  - Direcciones: “Llévame al aeropuerto” abre Apple Maps\n' +
+    '- **Crear imágenes** con el botón de imagen (Image Playground de Apple necesita conexión a internet para esto), leer las respuestas en voz alta y guardarlas como PDF o CSV.\n\n' +
+    'Nada de lo que escribes aquí sale de tu teléfono.',
+  timerTitle: 'Temporizador',
+  alarmTitle: 'Alarma',
+  stop: 'Detener',
+  tomorrow: 'mañana',
+  dayAt: '{day} a las {t}',
+  timerSet: 'Listo. Temporizador de {d}; sonará a las {t}.',
+  alarmSet: 'Listo. Alarma puesta para {t}.',
+  labelNote: '(«{l}»)',
+  eventSaved: 'Agregué «{l}» a tu calendario.',
+  eventDismissed: 'De acuerdo, no se agregó nada a tu calendario.',
+  askDuration: '¿De cuánto tiempo quieres el temporizador? Por ejemplo: «Pon un temporizador de 10 minutos».',
+  askTime: '¿A qué hora debe sonar? Por ejemplo: «Pon una alarma a las 7:30».',
+  alarmsDenied: 'Taciva no tiene permiso para poner alarmas. Puedes permitirlo para Taciva en la app Ajustes.',
+  actionFailed: 'No se pudo configurar en este dispositivo.',
+  cancelFailed: 'No se pudo cancelar; sigue puesta. Inténtalo de nuevo en un momento.',
+  actionCancel: 'Cancelar',
+  cancelAll: 'Cancelar todas',
+  noAlarms: 'No tienes temporizadores ni alarmas de Taciva pendientes.',
+  noAlarmAtTime: 'No hay ninguna alarma de Taciva a esa hora. Pide «Muéstrame mis alarmas» para verlas.',
+  alarmCancelledOne: 'Listo. Cancelé la alarma de {t}.',
+  alarmsCancelled: 'Listo. Cancelé {n} temporizadores y alarmas.',
+  alarmsList: 'Temporizadores y alarmas de Taciva que aún no han sonado:',
+  alarmsListNote: 'Suenan igual que las alarmas del Reloj, pero pertenecen a Taciva, así que no aparecen en la app Reloj. Usa los botones de abajo para cancelarlas.',
+  reminderSet: 'Agregado a Recordatorios: «{l}».',
+  reminderSetDue: 'Agregado a Recordatorios: «{l}», {t}.',
+  askReminder: '¿Qué quieres que te recuerde? Por ejemplo: «Recuérdame llamar al banco mañana a las 10».',
+  remindersDenied: 'Taciva no tiene permiso para agregar recordatorios. Puedes permitirlo para Taciva en la app Ajustes.',
+  messageSent: 'Mensaje enviado a {l}.',
+  messageNotSent: 'De acuerdo, no se envió ningún mensaje.',
+  calling: 'Llamando a {l}…',
+  callNotMade: 'De acuerdo, no se hizo ninguna llamada.',
+  directionsOpened: 'Abriendo cómo llegar a {l} en Apple Maps. Maps usa internet para esto; Taciva sigue sin enviar nada.',
+  actionCancelled: 'Cancelado',
   errImage: 'No se pudo crear esa imagen.',
-  errImageUnsupported: 'Image Playground no está disponible ahora. Asegúrate de que Apple Intelligence esté activado.',
+  errImageUnsupported: 'Image Playground no está disponible ahora. Asegúrate de que Apple Intelligence esté activado y de tener conexión a internet.',
   notifChannel: 'Respuestas',
   notifReadyTitle: 'Tu respuesta está lista',
   notifContinueTitle: 'Abre Taciva para continuar',
@@ -313,6 +412,7 @@ const es: Strings = {
   notifReturnBody: 'Tu teléfono solo puede escribir respuestas con la app abierta. Continuará cuando vuelvas.',
   copy: 'Copiar',
   close: 'Cerrar',
+  sourceCode: 'Código fuente',
   copied: 'Copiado',
   shareMessage: 'Compartir',
   errTimeout: 'Tardó demasiado. Inténtalo de nuevo.',
@@ -325,7 +425,7 @@ const es: Strings = {
 
 const DICTS: Record<Lang, Strings> = { en, es };
 
-type StringKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
+export type StringKey = { [K in keyof Strings]: Strings[K] extends string ? K : never }[keyof Strings];
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {
