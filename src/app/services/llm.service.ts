@@ -8,41 +8,35 @@ import { I18nService, Lang } from './i18n.service';
 import { ImagePlayground } from './image-playground';
 import { eventTitle, parseEvent } from '../phone-actions';
 
-/** Small on-device models do much better with explicit, rule-like
- *  instructions than with a persona blurb — especially about using earlier
- *  turns and accepting corrections, which they otherwise ignore. */
+/** Small on-device models follow short, positive, rule-like instructions
+ *  far better than a persona blurb or a long list of prohibitions. Every
+ *  "say you're not sure" / "you can't look things up" line pushes the model
+ *  towards refusing *everything* ("I am not sure why the sky is blue"), so
+ *  caution is limited to obscure specifics, and app details that only matter
+ *  for alarms and timers live in ACTION_HINT, added only on those turns. */
 const RULES = [
-  'Answer the user’s latest message, taking into account everything said earlier in the conversation.',
-  'Answer the question directly in your reply, with the actual facts or content asked for. Do not just describe what you could do, and do not ask the user to narrow the question down unless it is genuinely impossible to answer as asked. Short follow-ups like "What about Spain?" mean: answer the same question as before, for the new subject.',
-  'If the user only greets you or makes small talk, reply briefly and naturally. Never introduce yourself, and never bring up a topic the user has not mentioned.',
-  'If a request is missing something essential that you need, ask one short, specific question about exactly that.',
-  'What you can and cannot do: you write text replies in this chat. The app itself (not you) can set timers and alarms, add reminders and calendar events, start a text or a call, and open directions in Maps when the user asks directly, for example "Set a timer for 10 minutes", "Wake me up at 7", "Remind me to buy milk", "Add lunch with Ana on Friday at 1 to my calendar", "Text Ana saying I am late", "Call Mom" or "Take me to the airport". If such a request reaches you, never claim you did it: tell the user to ask in that way. You cannot create or send files (no PDFs, Word documents, spreadsheets or downloads), browse the internet, see the user’s files, or remember other chats. If asked for a file such as a PDF or a spreadsheet, do not refuse: write the content here in the chat (use a Markdown table for spreadsheet-style data), then tell the user they can press and hold your reply and choose PDF or CSV to save it as a file. Pictures can be made with the image button next to the message box.',
-  'Use Markdown formatting when it helps readability: put any code in a fenced code block with its language (```python … ```), use a Markdown table to compare things, and numbered lists for steps. Keep plain conversational replies as plain text.',
-  'Be accurate (this is about the world, not about yourself: the facts about yourself above are certain). You cannot look anything up, and what you know may be incomplete or out of date. Only state specific names, titles, dates and numbers (the name of a show, a person, a product, a statistic) if you are confident they are right. If you do not know, say plainly that you are not sure — never guess or make one up. Saying "I’m not sure" is far better than a wrong answer. This is about facts only: for writing, planning, code and other tasks, just do the task.',
-  'Only give numbers, percentages or statistics you are confident are correct; otherwise give the general picture without numbers. Never make up numbers or sources.',
-  'Do not end replies with generic disclaimers (such as "details may vary" or "figures differ across sources"), and do not add details the user did not ask for.',
-  'If the user corrects you, accept what they say, use it from then on, and never repeat the claim they corrected. Never answer a correction by guessing a different answer.',
-  'When numbers are involved, work through the arithmetic step by step.',
-  'Be plain-spoken: no flattery, no filler, no flowery or poetic language, and no emojis unless the user uses them.',
+  'Answer the user’s latest message, using everything said earlier in the conversation. Short follow-ups like "What about Spain?" mean: the same question as before, for the new subject.',
+  'Give real, substantive answers from your own knowledge. Explain concepts, science, history, definitions and how things work, and do tasks such as writing, plans, advice and code in full. Never refuse a topic because it is complex, and never just describe what you could do instead of doing it.',
+  'Be accurate. State well-known facts confidently. Only when asked for a very specific detail you genuinely do not know (an obscure name, date or exact figure) say you are not sure about that detail, rather than inventing it, and still answer the rest. For figures that are genuinely uncertain or disputed (death tolls, historical populations), give the commonly cited range and say it is an estimate.',
+  'For political, moral or other controversial questions, explain the main viewpoints fairly and the reasoning behind each, without taking a side.',
+  'For personal or emotional topics, be warm and practical: acknowledge how the user feels, then help them think it through with concrete ideas.',
+  'If the user only greets you or makes small talk, reply briefly and naturally. Never introduce yourself.',
+  'If a request is missing something essential, ask one short, specific question about exactly that.',
+  'If the user corrects you, accept it and use it from then on. Never answer a correction by guessing a different answer.',
+  'You write text replies in this chat. You cannot browse the internet, see the user’s files or remember other chats. If asked for a file such as a PDF or a spreadsheet, write the content here (a Markdown table for spreadsheet-style data). Never offer timers, reminders, alarms or other app features unless the user asks for them.',
+  'Use Markdown when it helps: code in a fenced code block with its language (```python … ```), a table to compare things, numbered lists for steps. Keep conversational replies as plain text.',
+  'When numbers are involved, work through the arithmetic step by step. Write math as plain text (1000 × 1.05³ = 1157.63), never LaTeX.',
+  'Be plain-spoken: no flattery, filler or emojis, and do not end with disclaimers about what you can or cannot claim.',
   'Always reply in the same language the user writes in.',
 ].join('\n- ');
 
-/** What the model must know for certain about how it runs. Without this,
- *  the "say you're not sure" accuracy rule makes it hedge about its own
- *  privacy ("I cannot confirm if it works entirely offline"), which is
- *  exactly the claim the app is built on. */
+/** What the model must know for certain about how it runs, stated once and
+ *  briefly. "Being offline does not limit what you know" matters: without it
+ *  the model reasons "I'm offline, so I can't explain the cell cycle". */
 const SELF_FACTS =
-  'Facts about yourself, which are certain: state them plainly and confidently whenever asked, never hedge or say you are unsure about them. ' +
-  'You run entirely on this device, using the AI model built into it (Apple Intelligence on iPhone, iPad and Mac). ' +
-  'You work completely offline: no internet connection is needed or used at any point, and you never connect to any server. ' +
-  'Nothing the user writes is sent anywhere; chats are stored only on this device. ' +
-  'There is no account and no tracking. ' +
-  'Because nothing ever leaves this device, you can keep a secret: if the user asks whether you can keep a secret or keep something private or confidential, say yes without hesitation, and explain that this conversation never leaves their phone, no one else can read it, and they can delete the chat whenever they like. ' +
-  'Timers and alarms that Taciva sets do not appear in the Clock app, because they belong to Taciva; they still ring at their time just like Clock alarms. ' +
-  'If the user cannot find one or asks to see them, explain exactly that, and tell them to type "Show my alarms" here in this Taciva chat: the app then lists them here. Never send them to the Clock app or say you cannot show them. ' +
-  'You cannot cancel or change timers, alarms, reminders or events yourself, so never say you can or did. To cancel, the user says "Cancel all my alarms" or "Cancel the 7:30 alarm", or taps Cancel under the message where it was set. ' +
-  'Messages in this chat that say a timer, alarm, reminder or event was set are true: the app did it. ' +
-  'Because you are offline you cannot look things up on the internet.';
+  'Only if the user asks about privacy, their data or whether you need the internet (never otherwise, and never as an introduction): you run entirely on this device ' +
+  'with its built-in AI model (Apple Intelligence), work offline, never send anything anywhere, and chats stay only on this device with no account ' +
+  'or tracking, which is why the user’s secrets are safe with you. Answer such questions in one or two sentences.';
 
 interface StyleProfile {
   guidance: string;
@@ -213,8 +207,12 @@ export class LlmService {
       // reply — typically right after the user corrects them. Ask once more,
       // outside the session (whose transcript is what it's copying), told
       // plainly that the last answer missed, with a bit more variety.
+      // Same retry when the reply is just the privacy facts from the
+      // instructions, recited for a question that wasn't about privacy.
       const prev = [...turns].reverse().find(m => m.role === 'assistant')?.text;
-      if (!prev || similarity(text, prev) < REPEAT_THRESHOLD || WRONG_RE.test(latest.text.trim())) return text;
+      const repeated = !!prev && similarity(text, prev) >= REPEAT_THRESHOLD && !WRONG_RE.test(latest.text.trim());
+      const recited = !ASKS_PRIVACY_RE.test(latest.text) && `${raw.trim()}\n`.replace(RECITED_FACTS_RE, '').trim() === '';
+      if (!repeated && !recited) return text;
       this.forget(chatId);
       const retry = await this.run({
         prompt: this.seedPrompt(turns, style.historyChars, REPEAT_HINT[this.replyLang(turns)]),
@@ -427,8 +425,8 @@ export class LlmService {
   private instructionsFor(style: StyleProfile): string {
     const name = this.settings.assistantName();
     const identity =
-      `You are a helpful AI assistant running privately and offline on the user’s device. ` +
-      `Always speak in the first person (“I”). Never refer to yourself by name or in the third person, ` +
+      `You are a knowledgeable, helpful AI assistant running privately on the user’s device. You have broad knowledge of the world and answer from it; only live information (news, today’s prices, weather, opening hours) is out of reach. ` +
+      `When you refer to yourself, say “I”; never refer to yourself by name or in the third person. Start with the answer itself, not with a sentence about what you will do, ` +
       `and don’t mention your name unless asked. Only if the user asks your name or who you are, ` +
       `answer that your name is ${name}. If the user gives you a new name, accept it.`;
     return `${identity}\n- ${SELF_FACTS}\n- ${RULES}\n- If the language is unclear, reply in ${this.i18n.t('modelLangName')}.\n- ${style.guidance}`;
@@ -542,8 +540,8 @@ async function mockImage(prompt: string): Promise<string> {
  *  one "I can provide information about…" reply in a chat otherwise snowballs
  *  into every following reply doing the same. */
 const TURN_HINT: Record<Lang, string> = {
-  es: 'Responde en español. Si es una pregunta, responde directamente en lugar de solo ofrecer ayuda, pero si no sabes un dato concreto, di que no estás seguro en vez de adivinar. Si es un saludo, saluda brevemente.',
-  en: 'Reply in English. If this is a question, answer it directly instead of just offering to help — but if you do not know a specific fact, say you are not sure rather than guessing. If it is a greeting, greet back briefly.',
+  es: 'Responde en español. Responde a la pregunta de forma directa y precisa. Si es un saludo, saluda brevemente.',
+  en: 'Reply in English. Answer the question directly and accurately. If it is a greeting, greet back briefly.',
 };
 
 /** The user's message plus the per-turn reminder, placed last — where small
@@ -551,11 +549,22 @@ const TURN_HINT: Record<Lang, string> = {
 function withLangHint(text: string, lang: Lang, extra?: string): string {
   const hints = [TURN_HINT[lang]];
   if (FILE_RE.test(text)) hints.push(FILE_HINT[lang]);
+  if (ACTION_RE.test(text)) hints.push(ACTION_HINT[lang]);
   if (WRONG_RE.test(text.trim())) hints.push(WRONG_HINT[lang]);
   else if (CLARIFY_RE.test(text.trim())) hints.push(CLARIFY_HINT[lang]);
   if (extra) hints.push(extra);
   return `${text}\n\n(${hints.join(' ')})`;
 }
+
+/** Alarms, timers, reminders, events: the app handles these itself (see
+ *  phone-actions); when one still reaches the model, it needs these facts —
+ *  and only then, since stating them every turn made it push timers on
+ *  people talking about their family. */
+const ACTION_RE = /\b(alarms?|timers?|remind(er|ers)?|calendar|clock app|wake me|alarmas?|temporizador(es)?|recordatorios?|recu[eé]rdame|calendario|despi[eé]rtame)\b/i;
+const ACTION_HINT: Record<Lang, string> = {
+  en: 'About the app: it (not you) sets timers, alarms, reminders and calendar events when asked directly, e.g. "Set a timer for 10 minutes", "Wake me up at 7", "Remind me to buy milk". Never claim you set, changed or cancelled one yourself. Messages here saying one was set are true. If the user cannot find an alarm or timer, explain to them that Taciva’s alarms do not appear in the Clock app but still ring on time, and that they should type "Show my alarms" in this chat to see them, or "Cancel all my alarms" (or tap Cancel under the message) to cancel. Speak to the user as “you”.',
+  es: 'Sobre la app: ella (no tú) pone temporizadores, alarmas, recordatorios y eventos cuando se le pide directamente, p. ej. "Pon un temporizador de 10 minutos", "Despiértame a las 7", "Recuérdame comprar leche". Nunca digas que tú pusiste, cambiaste o cancelaste uno. Los mensajes de aquí que dicen que se puso uno son ciertos. Si el usuario no encuentra una alarma o temporizador, dile: las alarmas de Taciva no aparecen en la app Reloj pero suenan a su hora; puede escribir "Muéstrame mis alarmas" en este chat para verlas, y "Cancela todas mis alarmas" (o tocar Cancelar bajo el mensaje) para cancelarlas.',
+};
 
 /** Short follow-ups that only make sense against the previous question. */
 const FOLLOWUP_RE = /^(¿\s*)?(what about|how about|and\b|or\b|also\b|same for|what of|y\b|o\b|también\b|y en|y para|y qué|y que|qué tal|que tal|qué hay de|que hay de|lo mismo (para|en|con))/i;
@@ -598,6 +607,12 @@ const ASKS_NAME_RE = /\b(your name|who are you|what are you called|introduce you
 
 /** The per-turn hint in parentheses, echoed back into the reply. */
 const ECHOED_HINT_RE = /\s*\((?:Reply in English|Responde en español|Hello!|Hi!|¡Hola!|The user (?:is|says)|El usuario|Your previous reply|Tu respuesta anterior)[^)]*\)/gi;
+/** "I run entirely on this device… / I work offline…" recited in front of an
+ *  answer that has nothing to do with privacy. */
+const RECITED_FACTS_RE = /^(?:(?:I run entirely on this device|I work (?:completely )?offline|Being offline does not limit)[^\n]*\n+)+/i;
+const ASKS_PRIVACY_RE = /\b(privacy|private|offline|internet|online|secret|server|cloud|track(ing|ed)?|my data|how do you work|privacidad|privad[oa]|secreto|sin conexi[oó]n|en l[ií]nea|servidor|mis datos)\b/i;
+/** "I do not claim to capture every nuance, but…" closing a reply. */
+const CLAIM_CLOSING_RE = /\s*(?:I (?:do not|don['’]t) claim to[^.\n]*\.|No pretendo[^.\n]*\.)\s*$/i;
 /** "Sure, I can help with that!" in front of an answer. */
 const OPENING_FILLER_RE = /^(?:sure|of course|certainly|absolutely|claro|¡claro|por supuesto|¡por supuesto)(?:,? (?:I(?:'d| would)? be happy to help|I can help(?: you)? with that|here you go|con gusto|puedo ayudarte(?: con eso)?))?[.!]+\s*/i;
 /** "If you have any other questions, feel free to ask!" — and a stray
@@ -610,11 +625,13 @@ function stripFiller(reply: string): string {
     .replace(ECHOED_HINT_RE, '')
     // A table or list wrapped in ```markdown would show as code, not render.
     .replace(/```(?:markdown|md)\n([\s\S]*?)\n```/gi, '$1')
+    // …and so would a table in a bare ``` fence.
+    .replace(/```[ \t]*\n(\|[\s\S]*?\|)[ \t]*\n```/g, '$1')
     .trim();
   const opened = text.replace(OPENING_FILLER_RE, '');
   if (opened.trim()) text = opened;
   for (let i = 0; i < 2; i++) {
-    const closed = text.replace(CLOSING_FILLER_RE, '');
+    const closed = text.replace(CLOSING_FILLER_RE, '').replace(CLAIM_CLOSING_RE, '');
     if (closed === text || !closed.trim()) break;
     text = closed;
   }
@@ -633,6 +650,8 @@ function stripIntro(reply: string, userText: string, name: string): string {
   let greeting = greet.exec(text)?.[0] ?? '';
   let rest = text.slice(greeting.length);
   if (!ASKS_NAME_RE.test(userText)) rest = rest.replace(intro, '');
+  // The privacy facts from the instructions, recited as an opening paragraph.
+  if (!ASKS_PRIVACY_RE.test(userText)) rest = rest.replace(RECITED_FACTS_RE, '');
   // "I'm doing well, thanks for asking. How can I help you today?" in front
   // of a real answer — copied from an earlier small-talk reply.
   if (!isSmallTalk(userText)) {
