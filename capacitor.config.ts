@@ -23,6 +23,12 @@ const config: CapacitorConfig = {
     }
   },
   plugins: {
+    // Real system-bar insets as --safe-area-inset-* CSS variables (our styles and
+    // ui-library read them first: some Android WebViews report env() as 0).
+    SystemBars: {
+      insetsHandling: 'css',
+      initialViewportFitValueHint: 'cover'
+    },
     SplashScreen: {
       launchShowDuration: 1200,
       backgroundColor: '#F4F2FA',

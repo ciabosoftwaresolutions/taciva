@@ -40,7 +40,7 @@ network at all.
 
 This repository **won't build as-is**. The UI components come from `@ciabosoftwaresolutions/ui-library`,
 a private package that isn't published publicly. It's here to be read, not built. For reference, the stack
-is Angular 20 + Capacitor 8:
+is Angular 22 + Capacitor 9:
 
 ```bash
 npm install            # needs access to the private ui-library package

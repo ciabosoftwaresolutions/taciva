@@ -8,8 +8,8 @@
   // centre in what's left.
   --outputs-space: 0px;
   // Plus the side insets: the iPhone Duo's status column sits on the right.
-  padding-left: calc(var(--ciab-sidenav-docked-width, 0px) + env(safe-area-inset-left, 0px));
-  padding-right: calc(var(--outputs-space) + env(safe-area-inset-right, 0px));
+  padding-left: calc(var(--ciab-sidenav-docked-width, 0px) + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+  padding-right: calc(var(--outputs-space) + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
 
   &.with-outputs { --outputs-space: calc(var(--outputs-w) + 20px); }
 
@@ -19,7 +19,7 @@
   // (The right inset — the iPhone Duo's status column — is left out of that
   // span, so ⋮ doesn't sit under the clock.)
   &.docked ::ng-deep .ciab-header.ciab-header {
-    --_taciva-header-room: calc(100vw - var(--ciab-sidenav-docked-width, 0px) - env(safe-area-inset-right, 0px));
+    --_taciva-header-room: calc(100vw - var(--ciab-sidenav-docked-width, 0px) - var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
     left: calc(var(--ciab-sidenav-docked-width, 0px) + var(--_taciva-header-room) / 2);
     width: calc(var(--_taciva-header-room) - 20px);
     max-width: none;
@@ -37,7 +37,7 @@
 .outputs {
   position: fixed;
   right: 10px;
-  top: calc(env(safe-area-inset-top, 0px) + 84px);
+  top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 84px);
   bottom: 12px;
   width: var(--outputs-w);
   box-sizing: border-box;
@@ -115,7 +115,7 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   // clear the floating ciab-app-header (64px + 10px margin)
-  padding: calc(env(safe-area-inset-top, 0px) + 90px) 16px 16px;
+  padding: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 90px) 16px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -288,7 +288,7 @@
 }
 
 .legal {
-  padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
+  padding: 0 20px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 24px);
   color: var(--text-s);
   font-size: 0.9rem;
   line-height: 1.55;
@@ -438,7 +438,7 @@
   // Sits above the keyboard when it's open (--kb is set by KeyboardService
   // on iOS), otherwise above the home indicator. Only this moves — the
   // header is fixed and the message list shrinks to fit.
-  margin: 0 auto calc(max(var(--kb, 0px), env(safe-area-inset-bottom, 0px)) + 12px);
+  margin: 0 auto calc(max(var(--kb, 0px), var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) + 12px);
   transition: margin-bottom 250ms cubic-bezier(0.25, 0.1, 0.25, 1);
   padding: 6px 6px 6px 16px;
   border-radius: 26px;
@@ -604,7 +604,7 @@ ciab-app-header {
 .top-fade {
   position: fixed;
   inset: 0 0 auto;
-  height: calc(env(safe-area-inset-top, 0px) + 108px);
+  height: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 108px);
   // Frosted, not opaque: content stays visible behind the header, just blurred.
   background: color-mix(in srgb, var(--surface) 35%, transparent);
   backdrop-filter: blur(14px) saturate(1.4);
@@ -665,7 +665,7 @@ ciab-app-header {
 .ai-note {
   width: calc(100% - 48px);
   max-width: 760px;
-  margin: 0 auto calc(env(safe-area-inset-bottom, 0px) + 8px);
+  margin: 0 auto calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 8px);
   font-size: 0.6875rem;
   line-height: 1.35;
   color: var(--text-m);
@@ -683,7 +683,7 @@ ciab-app-header {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  padding: 4px 16px calc(var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) + 16px);
 }
 
 

@@ -49,9 +49,9 @@
 
   /* ── ciabo-ui tokens ─────────────────────────────────────── */
   // Toasts float just above the composer (and above the keyboard when open).
-  --ciab-snackbar-bottom: calc(max(var(--kb, 0px), env(safe-area-inset-bottom, 0px)) + 84px);
+  --ciab-snackbar-bottom: calc(max(var(--kb, 0px), var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) + 84px);
   // …and top toasts (Taciva's default) sit just under the floating header.
-  --ciab-snackbar-top: calc(env(safe-area-inset-top, 0px) + 84px);
+  --ciab-snackbar-top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 84px);
   --ciab-font-display: var(--font-d);
   --ciab-font-body:    var(--font);
   --ciab-brand:        var(--iris);
